@@ -12,22 +12,18 @@
 </p>
 <!-- /live:stats -->
 
-I build software for the way money actually moves in Kenya: SACCOs, chamas and churches, M-Pesa, SMS, and the credit checks that come before a loan. I'm an IT graduate of the **Technical University of Kenya** and work across the whole stack, from database schema and row-level security to the screens people use on a phone. I ship with tests: the Jamii platform I work on runs more than 2,000 of them on every change.
+I build software for the way money moves in Kenya: SACCOs, chamas and churches, M-Pesa, SMS, and the credit checks that come before a loan. I work across the whole stack, from database schema and row-level security to the screens people use on a phone, and I ship with tests.
 
 **Next.js · Supabase · Laravel · Kotlin · PostgreSQL · M-Pesa Daraja**
 
-## What I'm working on now
+## Now
 
-November 2026
+- **CRB Lookup** at Wakandi: credit checks inside a loan application, with expiring results, a full audit log and a keyed API.
+- **M-Pesa top-ups** for Jamii Connect: STK Push per bundle, and recovery for payments whose callback never arrived.
+- **SOKA**: a league app for EA SPORTS FC friends, with fair fixtures, results both players confirm, and live tables.
+- **FPL autopilot**: a Telegram bot that plans my Fantasy Premier League transfers, captain and chips from betting odds and match data.
 
-- **CRB Lookup at Wakandi.** "Check before you lend" for SACCOs, MFIs and chamas: credit checks inside a loan application, results that expire, a full audit log, and an API that loan products call with keys.
-- **M-Pesa top-ups for Jamii Connect.** STK Push per bundle, confirming the number before the prompt, and recovering payments whose callback never arrived.
-- **Support chatbot and knowledge base.** A Brevo chat that onboards new customers, answering from a knowledge base written against the live app.
-- **SOKA, Sprint 1.** A league app for EA SPORTS FC friends: fair fixtures, results both players confirm, and live tables.
-
-## Featured work
-
-### At Wakandi Kenya, on the Jamii platform
+## Work
 
 <p>
   <picture>
@@ -45,9 +41,6 @@ November 2026
     <img src="assets/cards/wakandi-chatbot-light.svg" alt="Chatbot and knowledge base: Brevo chat onboarding. Live." width="49%">
   </picture>
 </p>
-
-### Personal and client projects
-
 <p>
   <a href="https://github.com/MWANZIAMUTINDA/soka-web"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/cards/soka-dark.svg">
@@ -68,6 +61,10 @@ November 2026
     <img src="assets/cards/fundi-light.svg" alt="Kenyan Fundi Marketplace: verified tradespeople near you. In progress." width="49%">
   </picture>
 </p>
+
+<details>
+<summary><b>More projects</b></summary>
+<br>
 <p>
   <a href="https://github.com/MWANZIAMUTINDA/kyeteni-payment"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/cards/kyeteni-dark.svg">
@@ -89,9 +86,11 @@ November 2026
   </picture></a>
 </p>
 
+</details>
+
 ## My year in numbers
 
-Most of my work is in private company repos, so these cards count private contributions too. They refresh every night.
+Most of my work lives in private company repos, so these count private contributions too. They refresh every night.
 
 <!-- live:year -->
 <p>
@@ -122,10 +121,9 @@ Most of my work is in private company repos, so these cards count private contri
 </p>
 <!-- /live:year -->
 
-Where my Jamii commits went from September to October 2026: CRB Lookup 19, M-Pesa payments 13, chatbot and knowledge base 11, onboarding and referrals 5.
-
 <details>
 <summary><b>2026, month by month</b></summary>
+<br>
 
 | 2026 | What happened |
 | --- | --- |
@@ -135,49 +133,44 @@ Where my Jamii commits went from September to October 2026: CRB Lookup 19, M-Pes
 | August | Joined Wakandi Kenya; Kyeteni Pay with QR M-Pesa receipts |
 | September | SACCO Health Check, Nairobi garbage detection, Jamii M-Pesa top-ups and chatbot |
 | October | CRB Lookup shipped, Beijing FC Android app, Mandai, SOKA planned |
-| November | SOKA Sprint 1 |
+| November | SOKA Sprint 1, FPL autopilot |
 
 </details>
 
 <details>
 <summary><b>Tech stack</b></summary>
+<br>
 
 | Area | Tools |
 | --- | --- |
-| Frontend | TypeScript, JavaScript, React, Next.js, Tailwind CSS |
-| Backend | Node.js, PHP and Laravel, Python and Flask |
-| Mobile, data and AI | Kotlin and Android, PostgreSQL, Supabase, MySQL, OpenCV |
-| Payments and messaging | M-Pesa Daraja, Brevo, SMS |
-| Delivery | Docker, Coolify, Vercel, Git and GitHub, Linux |
+| Frontend | TypeScript, React, Next.js, Tailwind CSS |
+| Backend | Node.js, PHP and Laravel, Python |
+| Mobile and data | Kotlin and Android, PostgreSQL, Supabase, MySQL, OpenCV |
+| Payments and messaging | M-Pesa Daraja, Brevo, SMS, Telegram bots |
+| Delivery | Docker, Coolify, Vercel, GitHub Actions, Cloudflare Workers, Linux |
 | Working with | Figma, VS Code, Claude Code |
 
 </details>
 
 <details>
 <summary><b>How I work</b></summary>
+<br>
 
-| Step | What it means |
-| --- | --- |
-| **Understand** | Learn the domain first: how a SACCO lends, how a church collects giving, how a chama tracks contributions. |
-| **Read before writing** | Check the existing code, data and patterns before adding anything new. |
-| **Small, tested steps** | Small pull requests, each one with tests, and row-level security checked in the database itself. |
-| **Ship and watch** | Deploy with Docker and Coolify, then check it works for real users. |
+1. **Understand the domain first**: how a SACCO lends, how a church collects giving, how a chama tracks contributions.
+2. **Read before writing**: the existing code, data and patterns come before anything new.
+3. **Small, tested steps**: small pull requests, each with tests, and row-level security checked in the database itself.
+4. **Ship and watch**: deploy, then check it works for real users.
 
 </details>
 
 ## Beyond code
 
-- **Football.** I play, follow the tactics, and build tools for my club.
-- **Streetwear and sneakers.** Jordans and caps.
-- **Anime and manga.** Mikasa from *Attack on Titan* is my number one; the rest of my favourites are below.
-- **Learning.** Distributed systems and AI agents.
+Football (I play, follow the tactics and build tools for my club), streetwear and Jordans, anime and manga, and learning distributed systems and AI agents.
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/cards/anime-dark.svg">
-    <img src="assets/cards/anime-light.svg" alt="Favourite anime characters: Mikasa Ackerman (Attack on Titan, number one), Asuka Langley (Evangelion), Erza Scarlet (Fairy Tail), Yamato (One Piece), Himiko Toga (My Hero Academia), Yuno Gasai (Future Diary), Shiro (Deadman Wonderland), Inori Yuzuriha (Guilty Crown), Saeko Busujima (Highschool of the Dead) and May (Pokémon)." width="100%">
-  </picture>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/cards/anime-dark.svg">
+  <img src="assets/cards/anime-light.svg" alt="Favourite anime characters: Mikasa Ackerman (Attack on Titan, number one), Asuka Langley (Evangelion), Erza Scarlet (Fairy Tail), Yamato (One Piece), Himiko Toga (My Hero Academia), Yuno Gasai (Future Diary), Shiro (Deadman Wonderland), Inori Yuzuriha (Guilty Crown), Saeko Busujima (Highschool of the Dead) and May (Pokémon)." width="100%">
+</picture>
 
 ## Work with me
 
@@ -185,5 +178,3 @@ Where my Jamii commits went from September to October 2026: CRB Lookup 19, M-Pes
   <source media="(prefers-color-scheme: dark)" srcset="assets/cards/contact-dark.svg">
   <img src="assets/cards/contact-light.svg" alt="Let's build something. Open to full-stack, fintech and payments work, and applied AI. Email me at smutinda301@gmail.com." width="100%">
 </picture></a>
-
-Email [smutinda301@gmail.com](mailto:smutinda301@gmail.com), or message me here on GitHub.
