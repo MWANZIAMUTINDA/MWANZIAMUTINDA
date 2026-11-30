@@ -6,18 +6,18 @@
   <text x="401" y="36" text-anchor="end" font-size="11.5" fill="#7d8590">Earned on GitHub</text>
   <circle cx="44" cy="84" r="16" fill="#3fb950" fill-opacity="0.12" stroke="#3fb950"/>
   <text x="44" y="91" text-anchor="middle" font-size="19" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#3fb950">P</text>
-  <text x="72" y="80" font-size="17" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#e6edf3">Pull Shark</text>
-  <text x="72" y="98" font-size="11.5" fill="#9198a1">Merged pull requests</text>
+  <text x="72" y="80" font-size="17" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#e6edf3">Pair Extraordinaire</text>
+  <text x="72" y="98" font-size="11.5" fill="#9198a1">Co-authored merged pull requests</text>
   <text x="401" y="89" text-anchor="end" font-size="12" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#3fb950">x2</text>
-  <circle cx="44" cy="134" r="16" fill="#21262d" fill-opacity="1" stroke="#30363d"/>
-  <text x="44" y="141" text-anchor="middle" font-size="19" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#e6edf3">Q</text>
-  <text x="72" y="130" font-size="17" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#e6edf3">Quickdraw</text>
-  <text x="72" y="148" font-size="11.5" fill="#9198a1">Closed an issue or PR within 5 minutes</text>
-  <text x="401" y="139" text-anchor="end" font-size="12" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#7d8590">x1</text>
+  <circle cx="44" cy="134" r="16" fill="#3fb950" fill-opacity="0.12" stroke="#3fb950"/>
+  <text x="44" y="141" text-anchor="middle" font-size="19" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#3fb950">P</text>
+  <text x="72" y="130" font-size="17" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#e6edf3">Pull Shark</text>
+  <text x="72" y="148" font-size="11.5" fill="#9198a1">Merged pull requests</text>
+  <text x="401" y="139" text-anchor="end" font-size="12" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#3fb950">x2</text>
   <circle cx="44" cy="184" r="16" fill="#21262d" fill-opacity="1" stroke="#30363d"/>
-  <text x="44" y="191" text-anchor="middle" font-size="19" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#e6edf3">P</text>
-  <text x="72" y="180" font-size="17" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#e6edf3">Pair Extraordinaire</text>
-  <text x="72" y="198" font-size="11.5" fill="#9198a1">Co-authored merged pull requests</text>
+  <text x="44" y="191" text-anchor="middle" font-size="19" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#e6edf3">Q</text>
+  <text x="72" y="180" font-size="17" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#e6edf3">Quickdraw</text>
+  <text x="72" y="198" font-size="11.5" fill="#9198a1">Closed an issue or PR within 5 minutes</text>
   <text x="401" y="189" text-anchor="end" font-size="12" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#7d8590">x1</text>
   <circle cx="44" cy="234" r="16" fill="#21262d" fill-opacity="1" stroke="#30363d"/>
   <text x="44" y="241" text-anchor="middle" font-size="19" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#e6edf3">Y</text>

@@ -4,8 +4,8 @@
   <rect x="0.5" y="0.5" width="424" height="279" rx="12" fill="#ffffff" stroke="#d0d7de"/>
   <text x="23" y="38" font-size="22" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#1f2328">Lines changed</text>
   <text x="401" y="36" text-anchor="end" font-size="11.5" fill="#6e7781">Last 12 months · all repos</text>
-  <text x="23" y="102" font-size="46" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#1a7f37">+502k</text>
-  <text x="139" y="102" font-size="26" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#59636e">−88k</text>
+  <text x="23" y="102" font-size="46" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#1a7f37">+584k</text>
+  <text x="139" y="102" font-size="26" font-family="CardSerif, Georgia, 'Times New Roman', serif" fill="#59636e">−96k</text>
   <text x="24" y="124" font-size="11.5" fill="#6e7781">Added and removed, as GitHub counts them</text>
   <text x="39.7" y="262" text-anchor="middle" font-size="10.5" fill="#6e7781">D</text>
   <text x="71.1" y="262" text-anchor="middle" font-size="10.5" fill="#6e7781">J</text>
@@ -30,8 +30,8 @@
   <rect class="u" style="animation-delay:400ms" x="344.5" y="132.0" width="18.9" height="64.0" rx="2" fill="#1a7f37"/>
   <rect class="d" style="animation-delay:400ms" x="344.5" y="197" width="18.9" height="9.6" rx="2" fill="#6e7781" fill-opacity="0.6"/>
   <text x="353.9" y="262" text-anchor="middle" font-size="10.5" fill="#6e7781">O</text>
-  <rect class="u" style="animation-delay:440ms" x="375.9" y="173.9" width="18.9" height="22.1" rx="2" fill="#1a7f37"/>
-  <rect class="d" style="animation-delay:440ms" x="375.9" y="197" width="18.9" height="2.2" rx="2" fill="#6e7781" fill-opacity="0.6"/>
+  <rect class="u" style="animation-delay:440ms" x="375.9" y="152.0" width="18.9" height="44.0" rx="2" fill="#1a7f37"/>
+  <rect class="d" style="animation-delay:440ms" x="375.9" y="197" width="18.9" height="4.3" rx="2" fill="#6e7781" fill-opacity="0.6"/>
   <text x="385.3" y="262" text-anchor="middle" font-size="10.5" fill="#6e7781">N</text>
   <line x1="24" y1="196.5" x2="401" y2="196.5" stroke="#d0d7de"/>
 </svg>

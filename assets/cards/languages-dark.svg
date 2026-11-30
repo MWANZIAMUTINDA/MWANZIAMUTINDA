@@ -7,36 +7,36 @@
   <text x="24" y="70" font-size="12.5" fill="#9198a1">TypeScript</text>
   <rect x="190" y="62" width="156" height="6" rx="3" fill="#21262d"/>
   <rect x="190" y="62" width="156.0" height="6" rx="3" fill="#3fb950"/>
-  <text x="401" y="70" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">33.5%</text>
+  <text x="401" y="70" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">28.0%</text>
   <text x="24" y="92" font-size="12.5" fill="#9198a1">Kotlin</text>
   <rect x="190" y="84" width="156" height="6" rx="3" fill="#21262d"/>
-  <rect x="190" y="84" width="117.8" height="6" rx="3" fill="#7d8590"/>
-  <text x="401" y="92" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">25.3%</text>
-  <text x="24" y="114" font-size="12.5" fill="#9198a1">PHP</text>
+  <rect x="190" y="84" width="115.9" height="6" rx="3" fill="#7d8590"/>
+  <text x="401" y="92" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">20.8%</text>
+  <text x="24" y="114" font-size="12.5" fill="#9198a1">Python</text>
   <rect x="190" y="106" width="156" height="6" rx="3" fill="#21262d"/>
-  <rect x="190" y="106" width="76.4" height="6" rx="3" fill="#7d8590"/>
-  <text x="401" y="114" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">16.4%</text>
-  <text x="24" y="136" font-size="12.5" fill="#9198a1">Blade</text>
+  <rect x="190" y="106" width="97.5" height="6" rx="3" fill="#7d8590"/>
+  <text x="401" y="114" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">17.5%</text>
+  <text x="24" y="136" font-size="12.5" fill="#9198a1">PHP</text>
   <rect x="190" y="128" width="156" height="6" rx="3" fill="#21262d"/>
-  <rect x="190" y="128" width="56.8" height="6" rx="3" fill="#7d8590"/>
-  <text x="401" y="136" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">12.2%</text>
-  <text x="24" y="158" font-size="12.5" fill="#9198a1">Python</text>
+  <rect x="190" y="128" width="89.7" height="6" rx="3" fill="#7d8590"/>
+  <text x="401" y="136" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">16.1%</text>
+  <text x="24" y="158" font-size="12.5" fill="#9198a1">Blade</text>
   <rect x="190" y="150" width="156" height="6" rx="3" fill="#21262d"/>
-  <rect x="190" y="150" width="26.1" height="6" rx="3" fill="#7d8590"/>
-  <text x="401" y="158" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">5.6%</text>
+  <rect x="190" y="150" width="56.8" height="6" rx="3" fill="#7d8590"/>
+  <text x="401" y="158" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">10.2%</text>
   <text x="24" y="180" font-size="12.5" fill="#9198a1">PLpgSQL</text>
   <rect x="190" y="172" width="156" height="6" rx="3" fill="#21262d"/>
-  <rect x="190" y="172" width="14.4" height="6" rx="3" fill="#7d8590"/>
-  <text x="401" y="180" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">3.1%</text>
-  <text x="24" y="202" font-size="12.5" fill="#9198a1">CSS</text>
+  <rect x="190" y="172" width="13.4" height="6" rx="3" fill="#7d8590"/>
+  <text x="401" y="180" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">2.4%</text>
+  <text x="24" y="202" font-size="12.5" fill="#9198a1">HTML</text>
   <rect x="190" y="194" width="156" height="6" rx="3" fill="#21262d"/>
-  <rect x="190" y="194" width="9.3" height="6" rx="3" fill="#7d8590"/>
-  <text x="401" y="202" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">2.0%</text>
-  <text x="24" y="224" font-size="12.5" fill="#9198a1">HTML</text>
+  <rect x="190" y="194" width="10.0" height="6" rx="3" fill="#7d8590"/>
+  <text x="401" y="202" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">1.8%</text>
+  <text x="24" y="224" font-size="12.5" fill="#9198a1">JavaScript</text>
   <rect x="190" y="216" width="156" height="6" rx="3" fill="#21262d"/>
-  <rect x="190" y="216" width="4.7" height="6" rx="3" fill="#7d8590"/>
-  <text x="401" y="224" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">1.0%</text>
+  <rect x="190" y="216" width="8.4" height="6" rx="3" fill="#7d8590"/>
+  <text x="401" y="224" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#e6edf3">1.5%</text>
   <line x1="24" y1="234" x2="401" y2="234" stroke="#30363d"/>
   <text x="24" y="258" font-size="11.5" fill="#7d8590">Last 60 days</text>
-  <text x="401" y="258" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#3fb950">TypeScript 37% · Kotlin 32% · PHP 12%</text>
+  <text x="401" y="258" text-anchor="end" font-size="11.5" font-family="CardMono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace" fill="#3fb950">TypeScript 29% · Kotlin 25% · Python 22%</text>
 </svg>

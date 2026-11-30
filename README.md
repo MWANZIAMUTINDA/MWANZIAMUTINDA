@@ -7,7 +7,7 @@
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/cards/stats-dark.svg">
-    <img src="assets/cards/stats-light.svg" alt="662 contributions in the last 12 months, 62 pull requests merged of 66, current streak 4 days (longest 11), 501,906 lines added and 87,854 removed, 74 active days. Updated 13 Nov 2026." width="100%">
+    <img src="assets/cards/stats-light.svg" alt="774 contributions in the last 12 months, 78 pull requests merged of 87, current streak 2 days (longest 11), 584,115 lines added and 95,660 removed, 82 active days. Updated 30 Nov 2026." width="100%">
   </picture>
 </p>
 <!-- /live:stats -->
@@ -96,27 +96,27 @@ Most of my work lives in private company repos, so these count private contribut
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/cards/skyline-dark.svg">
-    <img src="assets/cards/skyline-light.svg" alt="Contributions per day over the last 12 months, drawn as an isometric city. By month: Mar 9, Jun 7, Jul 43, Aug 72, Sept 150, Oct 292, Nov 89. Busiest month October with 292; best day 43 on 9 Oct 2026; longest streak 11 days." width="100%">
+    <img src="assets/cards/skyline-light.svg" alt="Contributions per day over the last 12 months, drawn as an isometric city. By month: Mar 9, Jun 7, Jul 43, Aug 72, Sept 150, Oct 292, Nov 201. Busiest month October with 292; best day 62 on 28 Nov 2026; longest streak 11 days." width="100%">
   </picture>
 </p>
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/cards/lines-dark.svg">
-    <img src="assets/cards/lines-light.svg" alt="Lines changed in the last 12 months: 501,906 added, 87,854 removed." width="49%">
+    <img src="assets/cards/lines-light.svg" alt="Lines changed in the last 12 months: 584,115 added, 95,660 removed." width="49%">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/cards/achievements-dark.svg">
-    <img src="assets/cards/achievements-light.svg" alt="GitHub achievements: Quickdraw, Pair Extraordinaire, Pull Shark x2, YOLO." width="49%">
+    <img src="assets/cards/achievements-light.svg" alt="GitHub achievements: Pair Extraordinaire x2, Quickdraw, Pull Shark x2, YOLO." width="49%">
   </picture>
 </p>
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/cards/languages-dark.svg">
-    <img src="assets/cards/languages-light.svg" alt="Languages, weighted by my commits: TypeScript 33.5%, Kotlin 25.3%, PHP 16.4%, Blade 12.2%, Python 5.6%, PLpgSQL 3.1%, CSS 2%, HTML 1%. Last 60 days: TypeScript 37%, Kotlin 32%, PHP 12%." width="49%">
+    <img src="assets/cards/languages-light.svg" alt="Languages, weighted by my commits: TypeScript 28%, Kotlin 20.8%, Python 17.5%, PHP 16.1%, Blade 10.2%, PLpgSQL 2.4%, HTML 1.8%, JavaScript 1.5%. Last 60 days: TypeScript 29%, Kotlin 25%, Python 22%." width="49%">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/cards/weekdays-dark.svg">
-    <img src="assets/cards/weekdays-light.svg" alt="Contributions by weekday: Mon 135, Tue 170, Wed 116, Thu 93, Fri 128, Sat 8, Sun 12." width="49%">
+    <img src="assets/cards/weekdays-light.svg" alt="Contributions by weekday: Mon 135, Tue 170, Wed 134, Thu 112, Fri 137, Sat 72, Sun 14." width="49%">
   </picture>
 </p>
 <!-- /live:year -->

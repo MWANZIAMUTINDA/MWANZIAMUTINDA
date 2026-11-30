@@ -1,20 +1,20 @@
 {
   "login": "MWANZIAMUTINDA",
-  "updated": "2026-11-13",
-  "contributions": 662,
-  "privateContributions": 600,
-  "pullRequests": 66,
-  "pullRequestsMerged": 62,
-  "repositories": 29,
-  "privateRepositories": 15,
-  "activeDays": 74,
+  "updated": "2026-11-30",
+  "contributions": 774,
+  "privateContributions": 702,
+  "pullRequests": 87,
+  "pullRequestsMerged": 78,
+  "repositories": 31,
+  "privateRepositories": 17,
+  "activeDays": 82,
   "firstActive": "2026-03-02",
   "bestDay": {
-    "date": "2026-10-09",
-    "count": 43
+    "date": "2026-11-28",
+    "count": 62
   },
   "streak": {
-    "current": 4,
+    "current": 2,
     "longest": 11
   },
   "weekdays": [
@@ -28,23 +28,23 @@
     ],
     [
       "Wed",
-      116
+      134
     ],
     [
       "Thu",
-      93
+      112
     ],
     [
       "Fri",
-      128
+      137
     ],
     [
       "Sat",
-      8
+      72
     ],
     [
       "Sun",
-      12
+      14
     ]
   ],
   "months": [
@@ -98,78 +98,10 @@
     },
     {
       "month": "2026-11",
-      "count": 89
+      "count": 201
     }
   ],
   "days": [
-    {
-      "date": "2025-11-13",
-      "count": 0
-    },
-    {
-      "date": "2025-11-14",
-      "count": 0
-    },
-    {
-      "date": "2025-11-15",
-      "count": 0
-    },
-    {
-      "date": "2025-11-16",
-      "count": 0
-    },
-    {
-      "date": "2025-11-17",
-      "count": 0
-    },
-    {
-      "date": "2025-11-18",
-      "count": 0
-    },
-    {
-      "date": "2025-11-19",
-      "count": 0
-    },
-    {
-      "date": "2025-11-20",
-      "count": 0
-    },
-    {
-      "date": "2025-11-21",
-      "count": 0
-    },
-    {
-      "date": "2025-11-22",
-      "count": 0
-    },
-    {
-      "date": "2025-11-23",
-      "count": 0
-    },
-    {
-      "date": "2025-11-24",
-      "count": 0
-    },
-    {
-      "date": "2025-11-25",
-      "count": 0
-    },
-    {
-      "date": "2025-11-26",
-      "count": 0
-    },
-    {
-      "date": "2025-11-27",
-      "count": 0
-    },
-    {
-      "date": "2025-11-28",
-      "count": 0
-    },
-    {
-      "date": "2025-11-29",
-      "count": 0
-    },
     {
       "date": "2025-11-30",
       "count": 0
@@ -1556,89 +1488,157 @@
     },
     {
       "date": "2026-11-11",
-      "count": 16
+      "count": 20
     },
     {
       "date": "2026-11-12",
-      "count": 27
+      "count": 28
     },
     {
       "date": "2026-11-13",
+      "count": 9
+    },
+    {
+      "date": "2026-11-14",
+      "count": 0
+    },
+    {
+      "date": "2026-11-15",
+      "count": 0
+    },
+    {
+      "date": "2026-11-16",
+      "count": 0
+    },
+    {
+      "date": "2026-11-17",
+      "count": 0
+    },
+    {
+      "date": "2026-11-18",
+      "count": 4
+    },
+    {
+      "date": "2026-11-19",
+      "count": 1
+    },
+    {
+      "date": "2026-11-20",
+      "count": 0
+    },
+    {
+      "date": "2026-11-21",
+      "count": 2
+    },
+    {
+      "date": "2026-11-22",
+      "count": 0
+    },
+    {
+      "date": "2026-11-23",
+      "count": 0
+    },
+    {
+      "date": "2026-11-24",
+      "count": 0
+    },
+    {
+      "date": "2026-11-25",
+      "count": 10
+    },
+    {
+      "date": "2026-11-26",
+      "count": 17
+    },
+    {
+      "date": "2026-11-27",
+      "count": 0
+    },
+    {
+      "date": "2026-11-28",
+      "count": 62
+    },
+    {
+      "date": "2026-11-29",
+      "count": 2
+    },
+    {
+      "date": "2026-11-30",
       "count": 0
     }
   ],
   "languages": [
     {
       "name": "TypeScript",
-      "pct": 33.5,
+      "pct": 28,
       "color": "#3178c6"
     },
     {
       "name": "Kotlin",
-      "pct": 25.3,
+      "pct": 20.8,
       "color": "#A97BFF"
     },
     {
+      "name": "Python",
+      "pct": 17.5,
+      "color": "#3572A5"
+    },
+    {
       "name": "PHP",
-      "pct": 16.4,
+      "pct": 16.1,
       "color": "#4F5D95"
     },
     {
       "name": "Blade",
-      "pct": 12.2,
+      "pct": 10.2,
       "color": "#f7523f"
     },
     {
-      "name": "Python",
-      "pct": 5.6,
-      "color": "#3572A5"
-    },
-    {
       "name": "PLpgSQL",
-      "pct": 3.1,
+      "pct": 2.4,
       "color": "#336790"
     },
     {
-      "name": "CSS",
-      "pct": 2,
-      "color": "#663399"
+      "name": "HTML",
+      "pct": 1.8,
+      "color": "#e34c26"
     },
     {
-      "name": "HTML",
-      "pct": 1,
-      "color": "#e34c26"
+      "name": "JavaScript",
+      "pct": 1.5,
+      "color": "#f1e05a"
     }
   ],
   "recentLanguages": [
     {
       "name": "TypeScript",
-      "pct": 36.7,
+      "pct": 28.6,
       "color": "#3178c6"
     },
     {
       "name": "Kotlin",
-      "pct": 32.4,
+      "pct": 25.2,
       "color": "#A97BFF"
     },
     {
+      "name": "Python",
+      "pct": 21.8,
+      "color": "#3572A5"
+    },
+    {
       "name": "PHP",
-      "pct": 12,
+      "pct": 12.3,
       "color": "#4F5D95"
     },
     {
       "name": "Blade",
-      "pct": 7.6,
+      "pct": 6.7,
       "color": "#f7523f"
-    },
-    {
-      "name": "Python",
-      "pct": 6.1,
-      "color": "#3572A5"
     }
   ],
   "lines": {
-    "added": 501906,
-    "removed": 87854,
+    "added": 584115,
+    "removed": 95660,
     "byMonth": {
       "2026-03": {
         "added": 3840,
@@ -1661,8 +1661,8 @@
         "removed": 35943
       },
       "2026-11": {
-        "added": 82720,
-        "removed": 8208
+        "added": 164929,
+        "removed": 16014
       },
       "2026-08": {
         "added": 24962,
@@ -1673,14 +1673,20 @@
       {
         "repo": null,
         "private": true,
-        "added": 104748,
-        "removed": 27508
+        "added": 116328,
+        "removed": 27988
       },
       {
         "repo": null,
         "private": true,
         "added": 72536,
         "removed": 36202
+      },
+      {
+        "repo": null,
+        "private": true,
+        "added": 91862,
+        "removed": 8999
       },
       {
         "repo": null,
@@ -1697,12 +1703,6 @@
       {
         "repo": null,
         "private": true,
-        "added": 51292,
-        "removed": 3211
-      },
-      {
-        "repo": null,
-        "private": true,
         "added": 30227,
         "removed": 4482
       },
@@ -1713,6 +1713,12 @@
         "removed": 294
       },
       {
+        "repo": null,
+        "private": true,
+        "added": 22090,
+        "removed": 0
+      },
+      {
         "repo": "MWANZIAMUTINDA/kyeteni-payment",
         "private": false,
         "added": 17916,
@@ -1721,8 +1727,14 @@
       {
         "repo": null,
         "private": true,
-        "added": 5819,
-        "removed": 328
+        "added": 8506,
+        "removed": 1372
+      },
+      {
+        "repo": null,
+        "private": true,
+        "added": 6127,
+        "removed": 550
       },
       {
         "repo": "MWANZIAMUTINDA/SACCO-Health-Check-Automated-Financial-Diagnostic",
@@ -1761,12 +1773,6 @@
         "removed": 280
       },
       {
-        "repo": null,
-        "private": true,
-        "added": 845,
-        "removed": 56
-      },
-      {
         "repo": "MWANZIAMUTINDA/new_kb",
         "private": false,
         "added": 744,
@@ -1794,11 +1800,11 @@
   },
   "achievements": [
     {
-      "name": "Quickdraw",
-      "tier": 1
+      "name": "Pair Extraordinaire",
+      "tier": 2
     },
     {
-      "name": "Pair Extraordinaire",
+      "name": "Quickdraw",
       "tier": 1
     },
     {
