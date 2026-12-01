@@ -9,7 +9,7 @@
 //
 // The pictures are the profile's own: the isometric contribution city and
 // the portraits in assets/anime/. The stories are written below. The figures (issue number, date, weather,
-// markets, ledger, chart) come from data/stats.json, so the nightly refresh
+// markets, ledger, city) come from data/stats.json, so the nightly refresh
 // keeps them current.
 //
 // Fonts: Old Standard TT and UnifrakturMaguntia, SIL Open Font License
@@ -280,36 +280,6 @@ function box(w, inner) {
   ];
 }
 
-// The contributions of each month, as a hatched engraving.
-function chart(w) {
-  const months = DATA.months;
-  const top = Math.max(...months.map((m) => m.count), 1);
-  const H = 120;
-  const step = w / months.length;
-  const bw = Math.min(step * 0.62, 44);
-  return [
-    {
-      h: H + 46,
-      draw: (x, y) => {
-        const floor = y + H + 18;
-        let out = bar(x, floor, w, 1.4);
-        months.forEach((m, i) => {
-          const cx = x + step * (i + 0.5);
-          const h = (m.count / top) * H;
-          if (m.count) {
-            out += `<rect x="${n(cx - bw / 2)}" y="${n(floor - h)}" width="${n(bw)}" height="${n(h)}" fill="url(#hatch)" stroke="${INK}" stroke-width="1"/>`;
-            out += label(fmt(m.count), cx, floor - h - 4, { size: T.tiny + 1, face: "b", anchor: "middle" });
-          }
-          out += label(date(`${m.month}-01`, { month: "short" }).toUpperCase(), cx, floor + 14, { size: T.tiny, anchor: "middle", spacing: 0.6 });
-          if (i === 0 || m.month.endsWith("-01"))
-            out += label(m.month.slice(0, 4), cx, floor + 26, { size: T.tiny, face: "i", anchor: "middle" });
-        });
-        return out;
-      },
-    },
-  ];
-}
-
 // The year as an isometric city, one block for each day, its height by that
 // day's contributions: the profile's 3D skyline, redrawn as an ink engraving
 // with a paper top, a hatched left face and a solid right face.
@@ -443,7 +413,6 @@ const dateline = new Date(`${updated}T00:00:00Z`)
 
 const DAYS = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
 const byCount = [...DATA.weekdays].sort((a, b) => b[1] - a[1]);
-const busiestMonth = DATA.months.reduce((a, b) => (b.count > a.count ? b : a));
 
 const recent = new Map(DATA.recentLanguages.map((l) => [l.name, l.pct]));
 const market = DATA.languages.map((l) => {
@@ -587,10 +556,7 @@ const SECTIONS = [
       ...gap(14),
       ...head("A BIRD’S-EYE VIEW OF THE YEAR’S COMMITS", w, { size: T.head - 2 }),
       ...city(w),
-      ...small("*One block for each day of the twelve months, raised according to its contributions. Engraved for this paper.*", w, { mode: "center", after: 14 }),
-      ...head("MONTHLY RETURNS OF CONTRIBUTIONS", w, { size: T.head - 2 }),
-      ...chart(w),
-      ...small(`*Busiest month, ${date(`${busiestMonth.month}-01`, { month: "long" })}, with ${fmt(busiestMonth.count)}.*`, w, { mode: "center" }),
+      ...small("*One block for each day of the twelve months, raised according to its contributions. Engraved for this paper.*", w, { mode: "center" }),
     ],
   },
   {
@@ -808,7 +774,6 @@ function build({ W, M, cols, type }) {
 <linearGradient id="edge" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#6B4F26" stop-opacity="0.28"/><stop offset="0.06" stop-color="#6B4F26" stop-opacity="0"/><stop offset="0.94" stop-color="#6B4F26" stop-opacity="0"/><stop offset="1" stop-color="#6B4F26" stop-opacity="0.28"/></linearGradient>
 <filter id="plate" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.2" intercept="-0.06"/><feFuncG type="linear" slope="1.17" intercept="-0.08"/><feFuncB type="linear" slope="1.08" intercept="-0.12"/></feComponentTransfer></filter>
 <pattern id="hatch2" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="0.7" height="2.6" fill="${INK}"/></pattern>
-<pattern id="hatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.3" height="3.2" fill="${INK}"/></pattern>
 </defs>
 <rect width="${W}" height="${H}" fill="${PAPER}"/>
 <rect width="${W}" height="${H}" filter="url(#stain)"/>
