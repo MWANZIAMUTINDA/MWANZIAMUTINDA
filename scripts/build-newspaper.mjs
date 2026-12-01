@@ -759,6 +759,35 @@ function chess(w) {
   ];
 }
 
+// A wide plate with a quotation set under it: the two hands of Michelangelo's
+// "Creation of Adam" (public domain) reaching for the GitHub mark.
+function banner(w, file, ratio, quote, by) {
+  const href = `data:image/jpeg;base64,${readFileSync(file).toString("base64")}`;
+  const pw = Math.min(grid(w) - 8, 640);
+  const ph = Math.round(pw * ratio);
+  const words = [
+    ...para(quote, w, { size: T.head + 6, lead: T.headLead + 8, mode: "center", face: "i", keep: true }),
+    ...para(by, w, { size: T.tiny, lead: 16, mode: "center", spacing: 1, keep: true }),
+  ];
+  return [
+    {
+      h: ph + 24 + total(words),
+      draw: (x, y) => {
+        const px = x + (w - pw) / 2;
+        let out = `<rect x="${n(px)}" y="${n(y + 4)}" width="${pw}" height="${ph}" fill="${INK}"/>`;
+        out += `<image href="${href}" x="${n(px)}" y="${n(y + 4)}" width="${pw}" height="${ph}" preserveAspectRatio="xMidYMid slice" filter="url(#night)"/>`;
+        out += `<rect x="${n(px)}" y="${n(y + 4)}" width="${pw}" height="${ph}" fill="none" stroke="${INK}" stroke-width="1.4"/><rect x="${n(px - 3)}" y="${n(y + 1)}" width="${pw + 6}" height="${ph + 6}" fill="none" stroke="${INK}" stroke-width="0.5"/>`;
+        let cy = y + ph + 20;
+        for (const it of words) {
+          out += it.draw(x, cy);
+          cy += it.h;
+        }
+        return out;
+      },
+    },
+  ];
+}
+
 function photo(w, file, text) {
   const href = `data:image/jpeg;base64,${readFileSync(file).toString("base64")}`;
   const side = grid(w) - 8;
@@ -985,6 +1014,7 @@ const SECTIONS = [
   },
   {
     title: "SOCIETY NOTES, CONTACT & CORRESPONDENCE",
+    top: (w) => [...banner(w, "assets/photos/hands.jpg", 320 / 1080, "“I am here to help.”", "—THE EDITOR"), ...gap(16)],
     columns: [
       (w) => [
         ...head("SPORTING & SOCIETY NOTES", w),
@@ -1317,6 +1347,7 @@ function build({ W, M, cols, type }) {
 <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0.26  0 0 0 0 0.20  0 0 0 0 0.12  0 0 0 0.8 -0.30"/></filter>
 <filter id="stain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.005 0.008" numOctaves="3" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.41  0 0 0 0 0.20  0 0 0 0.8 -0.3"/></filter>
 <filter id="ink" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="night" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.25 0.5 0.1 0 0  0.25 0.5 0.1 0 0  0.25 0.5 0.1 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="linear" slope="0.82" intercept="0.11"/><feFuncG type="linear" slope="0.77" intercept="0.105"/><feFuncB type="linear" slope="0.66" intercept="0.095"/></feComponentTransfer></filter>
 <filter id="plate" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.2" intercept="-0.06"/><feFuncG type="linear" slope="1.17" intercept="-0.08"/><feFuncB type="linear" slope="1.08" intercept="-0.12"/></feComponentTransfer></filter>
 <filter id="medal" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="0.8" intercept="0.22"/><feFuncG type="linear" slope="0.8" intercept="0.2"/><feFuncB type="linear" slope="0.8" intercept="0.15"/></feComponentTransfer></filter>
 ${wear.defs}
