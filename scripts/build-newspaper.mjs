@@ -28,6 +28,8 @@
 // Polished with unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { feature, mesh } from "topojson-client";
 import subsetFont from "subset-font";
 import fontverter from "fontverter";
 import harfbuzz from "harfbuzzjs";
@@ -35,7 +37,7 @@ import harfbuzz from "harfbuzzjs";
 const DATA = JSON.parse(readFileSync("data/stats.json", "utf8"));
 const INK = "#1C1B18";
 const PAPER = "#ECDFC0";
-const SPOT = "#9B2D1F"; // printer's red, used in the city and on the red cards
+const SPOT = "#9B2D1F"; // printer's red: the city, the red cards, the map
 
 // ---------------------------------------------------------------- fonts
 
@@ -788,6 +790,85 @@ function banner(w, file, ratio, quote, by) {
   ];
 }
 
+// A map of the world (Natural Earth coastlines, public domain) on a plain
+// grid of latitude and longitude, with the Editor's city marked in red.
+const HOME = { name: "NAIROBI", lat: -1.29, lon: 36.82, where: "1°17′ S., 36°49′ E." };
+const WORLD = (() => {
+  const atlas = createRequire(import.meta.url)("world-atlas/land-110m.json");
+  return feature(atlas, atlas.objects.land).features.flatMap((g) => (g.geometry.type === "Polygon" ? [g.geometry.coordinates] : g.geometry.coordinates));
+})();
+
+// Frontiers between countries (not coastlines), and Kenya itself.
+const NATIONS = createRequire(import.meta.url)("world-atlas/countries-110m.json");
+const BORDERS = mesh(NATIONS, NATIONS.objects.countries, (a, b) => a !== b).coordinates;
+const KENYA = feature(NATIONS, NATIONS.objects.countries).features.find((c) => c.properties.name === "Kenya");
+
+function worldMap(w) {
+  const mw = Math.min(grid(w) - 8, 720);
+  const [north, south] = [84, -58];
+  const k = mw / 360;
+  const mh = Math.round((north - south) * k);
+  const caption = small(`*The world and its countries, showing the situation of this office: Nairobi, Kenya (in red), ${HOME.where}*`, w, { mode: "center" });
+  return [
+    {
+      h: mh + 20 + total(caption),
+      draw: (x, y) => {
+        const mx = x + (w - mw) / 2, my = y + 4;
+        const at = (lon, lat) => [n(mx + (lon + 180) * k), n(my + (north - lat) * k)];
+// A ring that crosses the 180th meridian is unrolled, then cut at the
+        // edges of the map and each piece drawn where it belongs.
+        const cut = (ring, edge, keepLess) => {
+          const out = [];
+          ring.forEach((p, i) => {
+            const q = ring[(i + 1) % ring.length];
+            const pin = keepLess ? p[0] <= edge : p[0] >= edge;
+            const qin = keepLess ? q[0] <= edge : q[0] >= edge;
+            if (pin) out.push(p);
+            if (pin !== qin) out.push([edge, p[1] + ((q[1] - p[1]) * (edge - p[0])) / (q[0] - p[0])]);
+          });
+          return out;
+        };
+        const draw = (ring, shift) => (ring.length < 3 ? "" : "M" + ring.map((p) => at(p[0] + shift, p[1]).join(" ")).join("L") + "Z");
+        const land = WORLD.flat()
+          .map((ring) => {
+            let turn = 0;
+            const rolled = ring.map((p, i) => {
+              if (i) turn += p[0] - ring[i - 1][0] > 180 ? -360 : p[0] - ring[i - 1][0] < -180 ? 360 : 0;
+              return [p[0] + turn, p[1]];
+            });
+            return [-1, 0, 1].map((t) => draw(cut(cut(rolled, -180 + 360 * t, false), 180 + 360 * t, true), -360 * t)).join("");
+          })
+          .join("");
+        let out = `<defs><clipPath id="mapclip"><rect x="${n(mx)}" y="${n(my)}" width="${mw}" height="${mh}"/></clipPath></defs>`;
+        out += `<g clip-path="url(#mapclip)">`;
+        for (let lon = -150; lon <= 150; lon += 30) out += `<path d="M${at(lon, north).join(" ")}V${n(my + mh)}" stroke="${INK}" stroke-opacity="0.22" stroke-width="0.5"/>`;
+        for (let lat = -30; lat <= 60; lat += 30) out += `<path d="M${n(mx)} ${at(0, lat)[1]}H${n(mx + mw)}" stroke="${INK}" stroke-opacity="${lat === 0 ? 0.5 : 0.22}" stroke-width="0.5"${lat === 0 ? ' stroke-dasharray="4 3"' : ""}/>`;
+        out += `<path d="${land}" fill="#CDBB91" stroke="${INK}" stroke-width="${mw > 500 ? 0.7 : 0.5}" stroke-linejoin="round"/></g>`;
+        // Frontiers, broken wherever a line would jump across the 180th meridian.
+        const frontiers = BORDERS.map((line) => line.map((p, i) => (i && Math.abs(p[0] - line[i - 1][0]) < 180 ? "L" : "M") + at(p[0], p[1]).join(" ")).join("")).join("");
+        const kenya = (KENYA.geometry.type === "Polygon" ? [KENYA.geometry.coordinates] : KENYA.geometry.coordinates).flat().map((ring) => draw(ring, 0)).join("");
+        out = out.slice(0, -4) + `<path d="${kenya}" fill="${SPOT}" fill-opacity="0.38"/><path d="${frontiers}" fill="none" stroke="${INK}" stroke-opacity="0.6" stroke-width="${mw > 500 ? 0.45 : 0.3}" stroke-linejoin="round"/></g>`;
+        out += `<rect x="${n(mx)}" y="${n(my)}" width="${mw}" height="${mh}" fill="none" stroke="${INK}" stroke-width="1.4"/><rect x="${n(mx - 3)}" y="${n(my - 3)}" width="${mw + 6}" height="${mh + 6}" fill="none" stroke="${INK}" stroke-width="0.5"/>`;
+        // The office: a red point in a ring, named on a tag out in the ocean.
+        const [hx, hy] = at(HOME.lon, HOME.lat);
+        const size = mw > 500 ? 11 : 9;
+        const tw = width(HOME.name, "b", size, 1) + 10;
+        const tx = hx + (mw > 500 ? 34 : 22), ty = hy + (mw > 500 ? 22 : 16);
+        out += `<path d="M${hx} ${hy}L${n(tx)} ${n(ty)}" stroke="${SPOT}" stroke-width="0.9"/>`;
+        out += `<circle cx="${hx}" cy="${hy}" r="${mw > 500 ? 8 : 6}" fill="none" stroke="${SPOT}" stroke-width="1.2"/><circle cx="${hx}" cy="${hy}" r="${mw > 500 ? 3.2 : 2.6}" fill="${SPOT}"/>`;
+        out += `<rect x="${n(tx)}" y="${n(ty - size * 0.8)}" width="${n(tw)}" height="${n(size * 1.6)}" fill="${PAPER}" stroke="${SPOT}" stroke-width="0.8"/>`;
+        out += label(HOME.name, tx + 5, ty + size * 0.35, { size, face: "b", spacing: 1, spot: true });
+        let cy = y + mh + 16;
+        for (const it of caption) {
+          out += it.draw(x, cy);
+          cy += it.h;
+        }
+        return out;
+      },
+    },
+  ];
+}
+
 function photo(w, file, text) {
   const href = `data:image/jpeg;base64,${readFileSync(file).toString("base64")}`;
   const side = grid(w) - 8;
@@ -1040,6 +1121,7 @@ const SECTIONS = [
           para("*Apply to the Editor.*", iw, { mode: "center" }),
         ]),
     ],
+    wide: (w) => [...gap(24), ...head("WHERE THIS PAPER IS PRINTED", w), ...worldMap(w)],
   },
 ];
 
