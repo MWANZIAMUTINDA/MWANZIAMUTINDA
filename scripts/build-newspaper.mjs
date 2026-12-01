@@ -35,7 +35,7 @@ import harfbuzz from "harfbuzzjs";
 const DATA = JSON.parse(readFileSync("data/stats.json", "utf8"));
 const INK = "#1C1B18";
 const PAPER = "#ECDFC0";
-const SPOT = "#9B2D1F"; // printer's red, used in the city only
+const SPOT = "#9B2D1F"; // printer's red, used in the city and on the red cards
 
 // ---------------------------------------------------------------- fonts
 
@@ -534,6 +534,260 @@ function medals(w) {
 
 // A photograph the width of a column, printed as a plate in a double frame
 // with its caption beneath, and kept whole.
+// The year's contributions dealt as a hand of playing cards, one card for each
+// digit: an ace for 1, a card face down for 0. Suits take turns.
+const SUITS = [
+  ["spades", "M12 1.8C6.9 7.2 3.6 10.3 3.6 13.6a4.35 4.35 0 0 0 7.1 3.36c-.3 1.9-1 3.26-2.35 4.54h7.3c-1.35-1.28-2.05-2.64-2.35-4.54a4.35 4.35 0 0 0 7.1-3.36c0-3.3-3.3-6.4-8.4-11.8Z"],
+  ["hearts", "M12 21.4C6.1 15.9 2.6 12.4 2.6 8.6a4.85 4.85 0 0 1 4.85-4.85c1.8 0 3.5.87 4.55 2.33a5.63 5.63 0 0 1 4.55-2.33A4.85 4.85 0 0 1 21.4 8.6c0 3.8-3.5 7.3-9.4 12.8Z"],
+  ["clubs", "M12 2a4.1 4.1 0 0 0-4.1 4.1c0 .93.31 1.79.83 2.48a4.1 4.1 0 1 0 2.9 7.33c-.28 2.2-1.02 3.72-2.43 5.09h5.6c-1.41-1.37-2.15-2.89-2.43-5.09a4.1 4.1 0 1 0 2.9-7.33c.52-.69.83-1.55.83-2.48A4.1 4.1 0 0 0 12 2Z"],
+  ["diamonds", "M12 1.5 19.3 12 12 22.5 4.7 12Z"],
+];
+const L = 0, C = 50, R = 100;
+const PIPS = {
+  2: [[C, 0], [C, 100, 1]],
+  3: [[C, 0], [C, 50], [C, 100, 1]],
+  4: [[L, 0], [R, 0], [L, 100, 1], [R, 100, 1]],
+  5: [[L, 0], [R, 0], [C, 50], [L, 100, 1], [R, 100, 1]],
+  6: [[L, 0], [R, 0], [L, 50], [R, 50], [L, 100, 1], [R, 100, 1]],
+  7: [[L, 0], [R, 0], [C, 25], [L, 50], [R, 50], [L, 100, 1], [R, 100, 1]],
+  8: [[L, 0], [R, 0], [C, 25], [L, 50], [R, 50], [C, 75, 1], [L, 100, 1], [R, 100, 1]],
+  9: [[L, 0], [R, 0], [L, 33.3], [R, 33.3], [C, 50], [L, 66.7, 1], [R, 66.7, 1], [L, 100, 1], [R, 100, 1]],
+};
+const CARD_WORDS = ["a card face down for nought", "ace", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+
+function playingCard(x, y, cw, digit, suitIndex) {
+  const ch = cw * 1.4;
+  const em = cw / 14;
+  const [suit, path] = SUITS[suitIndex % 4];
+  const colour = suit === "hearts" || suit === "diamonds" ? SPOT : INK;
+  const pip = (cx, cy, size, flip) =>
+    `<path d="${path}" fill="${colour}" transform="translate(${n(cx - size / 2)} ${n(cy - size / 2)}) scale(${n(size / 24 * 100) / 100})${flip ? " rotate(180 12 12)" : ""}"/>`;
+  let out = `<rect x="${n(x + 1.5)}" y="${n(y + 2)}" width="${n(cw)}" height="${n(ch)}" rx="${n(em * 0.9)}" fill="${INK}" opacity="0.22"/>`;
+  out += `<rect x="${n(x)}" y="${n(y)}" width="${n(cw)}" height="${n(ch)}" rx="${n(em * 0.9)}" fill="#F5EDD6" stroke="${INK}" stroke-width="0.8"/>`;
+  if (digit === 0) {
+    const m = em * 0.9;
+    return out + `<rect x="${n(x + m)}" y="${n(y + m)}" width="${n(cw - 2 * m)}" height="${n(ch - 2 * m)}" rx="${n(em * 0.5)}" fill="url(#cardback)" stroke="${INK}" stroke-width="0.6"/>`;
+  }
+  const rank = digit === 1 ? "A" : String(digit);
+  const index =
+    label(rank, x + em * 1.5, y + em * 2.3, { size: n(em * 2), face: "b", anchor: "middle", spot: colour === SPOT }) +
+    pip(x + em * 1.5, y + em * 3.3, em * 1.3);
+  out += index + `<g transform="rotate(180 ${n(x + cw / 2)} ${n(y + ch / 2)})">${index}</g>`;
+  if (digit === 1) return out + pip(x + cw / 2, y + ch / 2, em * 4.6);
+  const [px, py, pw, ph] = [x + cw * 0.27, y + ch * 0.17, cw * 0.46, ch * 0.66];
+  for (const [u, v, flip] of PIPS[digit]) out += pip(px + (pw * u) / 100, py + (ph * v) / 100, em * 2.3, flip);
+  return out;
+}
+
+function hand(w, value) {
+  const digits = [...String(value)].map(Number);
+  const step = 0.7;
+  const cw = Math.min(64, Math.floor((w - 24) / (1 + step * (digits.length - 1)) / 4) * 4);
+  const ch = cw * 1.4;
+  const caption = small(`*The year’s hand: ${list(digits.map((d) => CARD_WORDS[d]))}; being the ${fmt(value)} contributions of the twelve months.*`, w, { mode: "center" });
+  return [
+    {
+      h: grid(ch + 28) + total(caption),
+      draw: (x, y) => {
+        const mid = (digits.length - 1) / 2;
+        let out = `<defs><pattern id="cardback" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="${SPOT}"/><path d="M0 0H4M0 0V4" stroke="#F5EDD6" stroke-width="0.9"/></pattern></defs>`;
+        digits.forEach((d, i) => {
+          const cx = x + w / 2 + (i - mid) * cw * step;
+          const top = y + 12;
+          out += `<g transform="rotate(${n((i - mid) * 8)} ${n(cx)} ${n(top + ch * 2.4)})">${playingCard(cx - cw / 2, top, cw, d, i)}</g>`;
+        });
+        let cy = y + grid(ch + 28);
+        for (const it of caption) {
+          out += it.draw(x, cy);
+          cy += it.h;
+        }
+        return out;
+      },
+    },
+  ];
+}
+
+// A chess set drawn in perspective, as if photographed on the table: a wooden
+// board seen from White's side, turned pieces shaded from the left, and the
+// checked King's square marked in red. Position: the end of Morphy's "Opera
+// Game" (Paris, 1858), White's rook mating on d8.
+const OPERA = { white: "Kc1 Rd8 Bg5 a2 b2 c2 e4 f2 g2 h2", black: "Ke8 Qe6 Nb8 Bf8 Rh8 a7 e5 f7 g7 h7" };
+const OPERA_MOVES = "e4 e5,Nf3 d6,d4 Bg4,dxe5 Bxf3,Qxf3 dxe5,Bc4 Nf6,Qb3 Qe7,Nc3 c6,Bg5 b5,Nxb5 cxb5,Bxb5+ Nbd7,O-O-O Rd8,Rxd7 Rxd7,Rd1 Qe6,Bxd7+ Nxd7,Qb8+ Nxb8,Rd8#".split(",").map((m) => m.split(" "));
+
+// Profiles of the turned pieces: [height, radius] from the foot up, in units
+// of one hundredth of a square.
+const foot = (r) => [[0, r], [7, r + 1], [11, r - 2], [15, r - 8], [19, r - 6], [23, r - 12]];
+const TURNED = {
+  p: { r: 29, body: [...foot(29), [45, 10], [60, 9], [64, 17], [68, 17], [70, 9], [74, 11], [78, 14], [86, 16.5], [94, 15], [101, 10], [105, 0]], rings: [[11, 27], [66, 17]] },
+  r: { r: 33, body: [...foot(33), [45, 17], [80, 15], [86, 22], [90, 22], [94, 19], [98, 26], [108, 26], [120, 26]], rings: [[11, 31], [88, 22]], flat: 26 },
+  b: { r: 33, body: [...foot(33), [55, 12], [85, 10], [89, 19], [93, 19], [96, 11], [100, 13], [112, 17], [122, 17], [136, 11], [146, 4], [148, 5], [152, 6], [156, 4], [158, 0]], rings: [[11, 31], [91, 19]] },
+  q: { r: 35, body: [...foot(35), [60, 13], [100, 10], [104, 20], [108, 20], [111, 12], [116, 13], [140, 19], [150, 23], [152, 22]], rings: [[11, 33], [106, 20]], flat: 22 },
+  k: { r: 36, body: [...foot(36), [65, 14], [110, 11], [114, 22], [118, 22], [121, 13], [126, 14], [150, 22], [158, 24], [162, 19], [167, 11], [170, 6]], rings: [[11, 34], [116, 22]], flat: 6 },
+  n: { r: 33, body: [...foot(33), [26, 20]], rings: [[11, 31]], flat: 20 },
+};
+
+function turned(kind, white, e) {
+  const { r, body, rings, flat } = TURNED[kind];
+  const paint = white ? "url(#ivory)" : "url(#ebony)";
+  const [top, pit, line] = white ? ["#F8EED0", "#A8915F", "#3B2A14"] : ["#5A4636", "#0B0705", "#000000"];
+  const side = (sign) => {
+    const pts = body.map(([h, rad]) => [sign * rad, -h]);
+    let d = "";
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [x1, y1] = pts[i];
+      const [x2, y2] = pts[i + 1];
+      d += `Q${n(x1)} ${n(y1)} ${n((x1 + x2) / 2)} ${n((y1 + y2) / 2)}`;
+    }
+    return { d, end: pts.at(-1) };
+  };
+  const right = side(1);
+  const left = side(-1);
+  // Up the right side, across the top, then the left side reversed by mirroring.
+  const outline = `M${r} 0${right.d}L${n(right.end[0])} ${n(right.end[1])}L${n(left.end[0])} ${n(left.end[1])}`;
+  const mirror = body.map(([h, rad]) => [-rad, -h]).reverse();
+  let back = "";
+  for (let i = 1; i < mirror.length - 1; i++) {
+    const [x1, y1] = mirror[i];
+    const [x2, y2] = mirror[i + 1];
+    back += `Q${n(x1)} ${n(y1)} ${n((x1 + x2) / 2)} ${n((y1 + y2) / 2)}`;
+  }
+  let out = `<ellipse cx="0" cy="1.5" rx="${n(r * 1.07)}" ry="${n(r * e * 1.12)}" fill="#0E0804" opacity="0.5"/>`;
+  out += `<path d="${outline}${back}L${-r} 0A${r} ${n(r * e)} 0 0 0 ${r} 0Z" fill="${paint}" stroke="${line}" stroke-opacity="0.55" stroke-width="1.6" stroke-linejoin="round"/>`;
+  for (const [h, rad] of rings) out += `<path d="M${-rad} ${-h}A${rad} ${n(rad * e)} 0 0 0 ${rad} ${-h}" fill="none" stroke="${line}" stroke-opacity="0.4" stroke-width="1.6"/>`;
+  const cap = (h, rad, fill) => `<ellipse cx="0" cy="${-h}" rx="${rad}" ry="${n(rad * e)}" fill="${fill}" stroke="${line}" stroke-opacity="0.45" stroke-width="1.2"/>`;
+  if (kind === "r") {
+    out += cap(120, 26, top) + cap(119, 17, pit);
+    for (const x of [-15, 0, 15]) out += `<rect x="${x - 3.5}" y="${n(-120 + Math.sqrt(1 - (x / 26) ** 2) * 26 * e - 1)}" width="7" height="10" fill="${pit}" opacity="0.7"/>`;
+  }
+  if (kind === "b") out += `<path d="M3 -143L13 -121" stroke="${pit}" stroke-width="3.2" stroke-linecap="round"/>`;
+  if (kind === "q") {
+    out += cap(152, 22, top);
+    const beads = [...Array(8)].map((_, i) => [22 * Math.cos((i * Math.PI) / 4), -153 + 22 * e * Math.sin((i * Math.PI) / 4)]).sort((p, q) => p[1] - q[1]);
+    const dome = `<ellipse cx="0" cy="-159" rx="10" ry="8" fill="${paint}" stroke="${line}" stroke-opacity="0.5" stroke-width="1.2"/><circle cx="0" cy="-169" r="5" fill="${paint}" stroke="${line}" stroke-opacity="0.5" stroke-width="1.2"/>`;
+    const bead = ([x, y]) => `<circle cx="${n(x)}" cy="${n(y)}" r="4.6" fill="${paint}" stroke="${line}" stroke-opacity="0.5" stroke-width="1"/>`;
+    out += beads.slice(0, 4).map(bead).join("") + dome + beads.slice(4).map(bead).join("");
+  }
+  if (kind === "k") out += cap(170, 6, top) + `<path d="M-3.5 -168V-181H-11V-188H-3.5V-198H3.5V-188H11V-181H3.5V-168Z" fill="${paint}" stroke="${line}" stroke-opacity="0.6" stroke-width="1.4" stroke-linejoin="round"/>`;
+  if (kind === "n") {
+    const turn = white ? "" : ' transform="scale(-1 1)"';
+    out += `<g${turn}><path d="M-20 -24C-22 -50 -8 -62 -2 -78C-10 -74 -22 -66 -30 -66L-37 -77C-31 -93 -19 -109 -3 -119L0 -134L10 -123C29 -112 35 -80 22 -24Z" fill="${paint}" stroke="${line}" stroke-opacity="0.6" stroke-width="1.6" stroke-linejoin="round"/><circle cx="-11" cy="-99" r="2.6" fill="${pit}"/><path d="M-33 -73L-28 -75M12 -118C22 -104 26 -84 22 -60" fill="none" stroke="${line}" stroke-opacity="0.5" stroke-width="1.6" stroke-linecap="round"/></g>`;
+  }
+  // The glint where the light catches the head.
+  const head = body.at(-1)[0] - (kind === "p" ? 18 : kind === "b" ? 34 : 14);
+  if (kind !== "n") out += `<ellipse cx="${kind === "p" ? -6 : -7}" cy="${-head}" rx="3.2" ry="6" fill="#FFFFFF" opacity="${white ? 0.55 : 0.28}"/>`;
+  return out;
+}
+
+function chess(w) {
+  const near = Math.min(grid(w) - 24, 520);
+  const sq = near / 8;
+  const reach = 26; // how far off the camera sits, in squares
+  const tilt = 0.62; // depth of the nearest square against its width
+  const K = tilt * sq * reach;
+  const caption = small("*The board at the close of the game. White’s Rook gives mate; the square of the Black King is marked in red.*", w, { mode: "center" });
+  const tall = grid(sq * 6.2);
+  return [
+    {
+      h: tall + 8 + total(caption),
+      draw: (x, y) => {
+        const cx = x + w / 2;
+        const yN = y + tall - sq * 1.05;
+        const s = (v) => reach / (v + reach);
+        const at = (u, v) => [n(cx + u * sq * s(v)), n(yN - K * (1 - s(v)))];
+        const poly = (pts, attrs) => `<polygon points="${pts.map((p) => p.join(",")).join(" ")}" ${attrs}/>`;
+        const rim = 0.5;
+        const thick = sq * 0.34;
+        const [fl, fr, bl, br] = [at(-4 - rim, -rim), at(4 + rim, -rim), at(-4 - rim, 8 + rim), at(4 + rim, 8 + rim)];
+        let out = `<defs>
+<linearGradient id="ivory" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8A744A"/><stop offset="0.3" stop-color="#FFF7DE"/><stop offset="0.6" stop-color="#E2CE9E"/><stop offset="1" stop-color="#6A5532"/></linearGradient>
+<linearGradient id="ebony" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#0C0705"/><stop offset="0.3" stop-color="#7A6250"/><stop offset="0.55" stop-color="#2B1D14"/><stop offset="1" stop-color="#040201"/></linearGradient>
+<linearGradient id="boardshade" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.14"/><stop offset="0.5" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.3"/></linearGradient>
+<linearGradient id="boardedge" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4A2F1A"/><stop offset="1" stop-color="#1E120A"/></linearGradient>
+<filter id="wood" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.011 0.38" numOctaves="3" seed="9" result="t"/><feColorMatrix in="t" values="0 0 0 0 0.16  0 0 0 0 0.08  0 0 0 0 0.02  1.5 0 0 0 -0.5" result="g"/><feComposite in="g" in2="SourceAlpha" operator="in" result="gi"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gi"/></feMerge></filter>
+<filter id="cast" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="${n(sq * 0.03)}"/></filter>
+<filter id="tablecast" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="${n(sq * 0.16)}"/></filter>
+</defs>`;
+        // The board's shadow on the table.
+        out += poly([[fl[0] + sq * 0.2, fl[1] + thick], [fr[0] + sq * 0.5, fr[1] + thick + sq * 0.2], [fr[0] + sq * 0.6, fr[1] - sq], [fl[0], fl[1] + thick + sq * 0.35]], `fill="#1C1208" opacity="0.5" filter="url(#tablecast)"`);
+        // Front edge, frame, then the squares.
+        out += poly([fl, fr, [fr[0], fr[1] + thick], [fl[0], fl[1] + thick]], `fill="url(#boardedge)" stroke="#120A05" stroke-width="0.8"`);
+        let top = poly([fl, fr, br, bl], `fill="#573620" stroke="#1E120A" stroke-width="0.8"`);
+        top += poly([at(-4.08, -0.08), at(4.08, -0.08), at(4.08, 8.08), at(-4.08, 8.08)], `fill="#24160C"`);
+        for (let rank = 8; rank >= 1; rank--)
+          for (let file = 0; file < 8; file++) {
+            const dark = (file + rank) % 2 === 1;
+            top += poly([at(file - 4, rank - 1), at(file - 3, rank - 1), at(file - 3, rank), at(file - 4, rank)], `fill="${dark ? "#7B4E2B" : "#E4CD9B"}"`);
+          }
+        top += poly([at(0, 7), at(1, 7), at(1, 8), at(0, 8)], `fill="${SPOT}" opacity="0.85"`);
+        out += `<g filter="url(#wood)">${top}</g>`;
+        out += poly([fl, fr, br, bl], `fill="url(#boardshade)"`);
+        out += `<path d="M${fl.join(" ")}L${fr.join(" ")}" stroke="#C39A66" stroke-opacity="0.6" stroke-width="1"/>`;
+        const men = Object.entries(OPERA)
+          .flatMap(([colour, list]) =>
+            list.split(" ").map((man) => ({
+              white: colour === "white",
+              kind: man.length === 3 ? man[0].toLowerCase() : "p",
+              file: man.at(-2).charCodeAt(0) - 97,
+              rank: +man.at(-1),
+            })),
+          )
+          .sort((p, q) => q.rank - p.rank || p.file - q.file);
+        const place = (m) => {
+          const v = m.rank - 0.5;
+          const [px, py] = at(m.file - 3.5, v);
+          return { px, py, scale: n(((sq * s(v)) / 100) * 1000) / 1000, e: (tilt * reach) / (v + reach) };
+        };
+        out += `<g filter="url(#cast)" fill="#140C06" opacity="0.62">${men
+          .map((m) => {
+            const { px, py, scale, e } = place(m);
+            const r = TURNED[m.kind].r;
+            return `<ellipse cx="${n(px + r * 0.9 * scale)}" cy="${n(py - r * 0.22 * scale)}" rx="${n(r * 1.8 * scale)}" ry="${n(r * e * 1.05 * scale)}" transform="rotate(-8 ${px} ${py})"/>`;
+          })
+          .join("")}</g>`;
+        for (const m of men) {
+          const { px, py, scale, e } = place(m);
+          out += `<g transform="translate(${px} ${py}) scale(${scale})">${turned(m.kind, m.white, e)}</g>`;
+        }
+        let cy = y + tall + 8;
+        for (const it of caption) {
+          out += it.draw(x, cy);
+          cy += it.h;
+        }
+        return out;
+      },
+    },
+  ];
+}
+
+// A wide plate with a quotation set under it: the two hands of Michelangelo's
+// "Creation of Adam" (public domain) reaching for the GitHub mark.
+function banner(w, file, ratio, quote, by) {
+  const href = `data:image/jpeg;base64,${readFileSync(file).toString("base64")}`;
+  const pw = Math.min(grid(w) - 8, 640);
+  const ph = Math.round(pw * ratio);
+  const words = [
+    ...para(quote, w, { size: T.head + 6, lead: T.headLead + 8, mode: "center", face: "i", keep: true }),
+    ...para(by, w, { size: T.tiny, lead: 16, mode: "center", spacing: 1, keep: true }),
+  ];
+  return [
+    {
+      h: ph + 24 + total(words),
+      draw: (x, y) => {
+        const px = x + (w - pw) / 2;
+        let out = `<rect x="${n(px)}" y="${n(y + 4)}" width="${pw}" height="${ph}" fill="${INK}"/>`;
+        out += `<image href="${href}" x="${n(px)}" y="${n(y + 4)}" width="${pw}" height="${ph}" preserveAspectRatio="xMidYMid slice" filter="url(#night)"/>`;
+        out += `<rect x="${n(px)}" y="${n(y + 4)}" width="${pw}" height="${ph}" fill="none" stroke="${INK}" stroke-width="1.4"/><rect x="${n(px - 3)}" y="${n(y + 1)}" width="${pw + 6}" height="${ph + 6}" fill="none" stroke="${INK}" stroke-width="0.5"/>`;
+        let cy = y + ph + 20;
+        for (const it of words) {
+          out += it.draw(x, cy);
+          cy += it.h;
+        }
+        return out;
+      },
+    },
+  ];
+}
+
 function photo(w, file, text) {
   const href = `data:image/jpeg;base64,${readFileSync(file).toString("base64")}`;
   const side = grid(w) - 8;
@@ -686,6 +940,9 @@ const SECTIONS = [
         ...head("THE WEATHER", w),
         ...para(`**FORECAST.**—Contributions brisk on ${DAYS[byCount[0][0]]}s, falling calm on ${DAYS[byCount.at(-1)[0]]}s.`, w, { after: 4 }),
         ...DATA.weekdays.flatMap(([d, count]) => leader(DAYS[d], fmt(count), w)),
+        ...gap(12),
+        ...para("**AT THE CARD TABLE.**", w, { mode: "center", keep: true }),
+        ...hand(w, DATA.contributions),
       ],
       (w) => [
         ...head("THE LANGUAGE EXCHANGE", w),
@@ -717,6 +974,27 @@ const SECTIONS = [
     ],
   },
   {
+    title: "THE CHESS COLUMN",
+    top: (w) => [...chess(w), ...gap(16)],
+    columns: [
+      (w) => [
+        ...head("CHECKMATE", w),
+        ...para("**THE GAME AT THE OPERA.**—Played at Paris in 1858 by Mr. Morphy, with White, against the Duke of Brunswick and Count Isouard in consultation. White brought out every piece while half of Black’s stood at home. At the sixteenth move the Queen was given up on the Knight’s square; at the seventeenth the Rook mated on the eighth rank, the Bishop guarding it.", w, { drop: true }),
+      ],
+      (w) => [
+        ...head("THE MOVES", w),
+        ...cells(["", "White", "Black"], [0.2, 0.4, 0.4], w, { face: "i", keep: true }),
+        ...OPERA_MOVES.slice(0, 9).flatMap(([white, black], i) => cells([`${i + 1}.`, white, black], [0.2, 0.4, 0.4], w)),
+      ],
+      (w) => [
+        ...cells(["", "White", "Black"], [0.2, 0.4, 0.4], w, { face: "i", keep: true }),
+        ...OPERA_MOVES.slice(9).flatMap(([white, black], i) => cells([`${i + 10}.`, white, black ?? ""], [0.2, 0.4, 0.4], w)),
+        ...gap(8),
+        ...para("**A CHALLENGE.**—The Editor claims mastery of this game, and will meet any reader over the board.", w),
+      ],
+    ],
+  },
+  {
     title: "THE YEAR IN BRIEF",
     flow: (w) =>
       notes(w, [
@@ -736,6 +1014,7 @@ const SECTIONS = [
   },
   {
     title: "SOCIETY NOTES, CONTACT & CORRESPONDENCE",
+    top: (w) => [...banner(w, "assets/photos/hands.jpg", 320 / 1080, "“I am here to help.”", "—THE EDITOR"), ...gap(16)],
     columns: [
       (w) => [
         ...head("SPORTING & SOCIETY NOTES", w),
@@ -1041,6 +1320,7 @@ function build({ W, M, cols, type }) {
       y += 16;
     }
     if (s.note) y += stack(small(s.note, CW, { mode: "center", after: 12 }), M, y);
+    if (s.top) y += stack(s.top(CW).flat(), M, y);
     if (s.flow) columns(balance(s.flow(colW).flat(), cols));
     else if (s.columns && wide) columns(s.columns.map((make) => make(colW).flat()));
     else if (s.columns) columns([s.columns.flatMap((make, i) => [...(i ? rule(colW, { part: 0.4, before: 16, after: 16 }) : []), ...make(colW).flat()])]);
@@ -1067,6 +1347,7 @@ function build({ W, M, cols, type }) {
 <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0.26  0 0 0 0 0.20  0 0 0 0 0.12  0 0 0 0.8 -0.30"/></filter>
 <filter id="stain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.005 0.008" numOctaves="3" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.41  0 0 0 0 0.20  0 0 0 0.8 -0.3"/></filter>
 <filter id="ink" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="night" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.25 0.5 0.1 0 0  0.25 0.5 0.1 0 0  0.25 0.5 0.1 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="linear" slope="0.82" intercept="0.11"/><feFuncG type="linear" slope="0.77" intercept="0.105"/><feFuncB type="linear" slope="0.66" intercept="0.095"/></feComponentTransfer></filter>
 <filter id="plate" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.2" intercept="-0.06"/><feFuncG type="linear" slope="1.17" intercept="-0.08"/><feFuncB type="linear" slope="1.08" intercept="-0.12"/></feComponentTransfer></filter>
 <filter id="medal" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="0.8" intercept="0.22"/><feFuncG type="linear" slope="0.8" intercept="0.2"/><feFuncB type="linear" slope="0.8" intercept="0.15"/></feComponentTransfer></filter>
 ${wear.defs}
