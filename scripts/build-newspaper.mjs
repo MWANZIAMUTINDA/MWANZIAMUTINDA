@@ -7,7 +7,8 @@
 // columns. The fonts are embedded, cut down to the characters used, so the
 // page looks the same on every device.
 //
-// The stories are written below. The figures (issue number, date, weather,
+// The pictures are the profile's own: the isometric contribution city and
+// the portraits in assets/anime/. The stories are written below. The figures (issue number, date, weather,
 // markets, ledger, chart) come from data/stats.json, so the nightly refresh
 // keeps them current.
 //
@@ -309,6 +310,127 @@ function chart(w) {
   ];
 }
 
+// The year as an isometric city, one block for each day, its height by that
+// day's contributions: the profile's 3D skyline, redrawn as an ink engraving
+// with a paper top, a hatched left face and a solid right face.
+function city(w) {
+  const days = DATA.days;
+  const max = Math.max(1, ...days.map((d) => d.count));
+  const startDow = new Date(`${days[0].date}T00:00:00Z`).getUTCDay();
+  const cw = 10;
+  const ch = 5;
+  const tall = 84;
+  const blocks = days.map((d, i) => {
+    const week = Math.floor((i + startDow) / 7);
+    const dow = (i + startDow) % 7;
+    const height = d.count ? 3 + Math.sqrt(d.count / max) * tall : 0;
+    return { ...d, week, dow, height, cx: (week - dow) * cw, cy: (week + dow) * ch };
+  });
+  const minX = Math.min(...blocks.map((b) => b.cx)) - cw - 34;
+  const maxX = Math.max(...blocks.map((b) => b.cx)) + cw;
+  const minY = Math.min(...blocks.map((b) => b.cy - ch - b.height)) - 48;
+  const maxY = Math.max(...blocks.map((b) => b.cy)) + ch + 20;
+  const scale = Math.min(w / (maxX - minX), 1.2);
+  const h = (maxY - minY) * scale;
+  const g = 0.84; // gap between blocks
+  return [
+    {
+      h: h + 4,
+      draw: (x0, y0) => {
+        const ox = x0 + (w - (maxX - minX) * scale) / 2 - minX * scale;
+        const oy = y0 - minY * scale;
+        const pt = (x, y) => `${n(ox + x * scale)},${n(oy + y * scale)}`;
+        const a = cw * g;
+        const c = ch * g;
+        let out = `<g stroke="${INK}" stroke-width="0.5" stroke-linejoin="round">`;
+        const order = [...blocks].sort((p, q) => p.week + p.dow - (q.week + q.dow) || p.week - q.week);
+        for (const b of order) {
+          const { cx: x, cy: y, height: H } = b;
+          const roof = `${pt(x, y - c - H)} ${pt(x + a, y - H)} ${pt(x, y + c - H)} ${pt(x - a, y - H)}`;
+          if (!b.count) {
+            out += `<polygon points="${roof}" fill="none" stroke-opacity="0.3"/>`;
+            continue;
+          }
+          out += `<polygon points="${pt(x - a, y - H)} ${pt(x, y + c - H)} ${pt(x, y + c)} ${pt(x - a, y)}" fill="url(#hatch2)"/>`;
+          out += `<polygon points="${pt(x, y + c - H)} ${pt(x + a, y - H)} ${pt(x + a, y)} ${pt(x, y + c)}" fill="${INK}"/>`;
+          out += `<polygon points="${roof}" fill="${PAPER}"/>`;
+        }
+        out += "</g>";
+        // Months along the front-left edge, and the best day called out.
+        let last = "";
+        const starts = blocks.filter((b) => b.dow === 0 && b.date.slice(0, 7) !== last && (last = b.date.slice(0, 7)));
+        for (const [i, b] of starts.entries()) {
+          const m = b.date.slice(0, 7);
+          if (starts[i + 1]?.week - b.week < 3) continue; // a sliver of a month: its name would collide with the next
+          out += label(date(`${m}-01`, { month: "short" }).toUpperCase().slice(0, 3), ox + ((b.week - 6) * cw - cw - 4) * scale, oy + ((b.week + 6) * ch + ch + 12) * scale, { size: T.tiny, anchor: "end", spacing: 0.5 });
+        }
+        const best = blocks.find((b) => b.date === DATA.bestDay.date);
+        if (best) {
+          const bx = ox + best.cx * scale;
+          const by = oy + (best.cy - ch - best.height) * scale;
+          const text = `${best.count} ON ${date(best.date, { day: "numeric", month: "short" }).toUpperCase()}`;
+          const tw = width(text, "b", T.tiny, 0.5) + 12;
+          const th = T.tiny + 9;
+          out += `<line x1="${n(bx)}" x2="${n(bx)}" y1="${n(by - 2)}" y2="${n(by - 24)}" stroke="${INK}" stroke-width="1"/>`;
+          out += `<rect x="${n(bx - tw / 2)}" y="${n(by - 24 - th)}" width="${n(tw)}" height="${n(th)}" fill="${PAPER}" stroke="${INK}" stroke-width="1"/>`;
+          out += label(text, bx, by - 24 - th / 2 + T.tiny * 0.36, { size: T.tiny, face: "b", anchor: "middle", spacing: 0.5 });
+        }
+        return out;
+      },
+    },
+  ];
+}
+
+// The Editor's favourite characters, from assets/anime/, printed as
+// portraits: drained of colour and laid on the paper like halftone plates.
+const PORTRAITS = [
+  ["mikasa.png", "Mikasa Ackerman", "Attack on Titan"],
+  ["asuka.png", "Asuka Langley", "Evangelion"],
+  ["erza.jpg", "Erza Scarlet", "Fairy Tail"],
+  ["yamato.png", "Yamato", "One Piece"],
+  ["toga.png", "Himiko Toga", "My Hero Academia"],
+  ["yuno.png", "Yuno Gasai", "Future Diary"],
+  ["shiro.jpg", "Shiro", "Deadman Wonderland"],
+  ["inori.png", "Inori Yuzuriha", "Guilty Crown"],
+  ["saeko.png", "Saeko Busujima", "Highschool of the Dead"],
+  ["may.png", "May", "Pokémon"],
+].map(([file, name, series]) => ({
+  name,
+  series,
+  href: `data:image/${file.endsWith(".png") ? "png" : "jpeg"};base64,${readFileSync(`assets/anime/${file}`).toString("base64")}`,
+}));
+
+function gallery(w) {
+  const perRow = w > 600 ? 10 : 5;
+  const cell = w / perRow;
+  const pw = Math.min(cell - 14, 96);
+  const ph = pw * 1.45;
+  const captions = PORTRAITS.map((p) => [
+    ...para(p.name, cell - 6, { size: T.tiny + 1.5, lead: (T.tiny + 1.5) * 1.25, mode: "center", face: "b" }),
+    ...para(p.series, cell - 6, { size: T.tiny + 0.5, lead: (T.tiny + 0.5) * 1.3, mode: "center", face: "i" }),
+  ]);
+  const rowH = ph + 10 + Math.max(...captions.map((c) => c.reduce((sum, it) => sum + it.h, 0))) + 12;
+  return [
+    {
+      h: rowH * Math.ceil(PORTRAITS.length / perRow),
+      draw: (x0, y0) =>
+        PORTRAITS.map((p, i) => {
+          const cx = x0 + (i % perRow) * cell + cell / 2;
+          const y = y0 + Math.floor(i / perRow) * rowH;
+          const x = cx - pw / 2;
+          let out = `<image href="${p.href}" x="${n(x)}" y="${n(y)}" width="${n(pw)}" height="${n(ph)}" preserveAspectRatio="xMidYMid slice" filter="url(#plate)" style="mix-blend-mode:multiply"/>`;
+          out += `<rect x="${n(x)}" y="${n(y)}" width="${n(pw)}" height="${n(ph)}" fill="none" stroke="${INK}" stroke-width="1.4"/><rect x="${n(x - 3)}" y="${n(y - 3)}" width="${n(pw + 6)}" height="${n(ph + 6)}" fill="none" stroke="${INK}" stroke-width="0.5"/>`;
+          let cy = y + ph + 10;
+          for (const it of captions[i]) {
+            out += it.draw(cx - cell / 2 + 3, cy);
+            cy += it.h;
+          }
+          return out;
+        }).join(""),
+    },
+  ];
+}
+
 // ---------------------------------------------------------------- the edition
 
 const updated = DATA.updated;
@@ -462,10 +584,13 @@ const SECTIONS = [
       ],
     ],
     wide: (w) => [
-      ...gap(10),
+      ...gap(14),
+      ...head("A BIRD’S-EYE VIEW OF THE YEAR’S COMMITS", w, { size: T.head - 2 }),
+      ...city(w),
+      ...small("*One block for each day of the twelve months, raised according to its contributions. Engraved for this paper.*", w, { mode: "center", after: 14 }),
       ...head("MONTHLY RETURNS OF CONTRIBUTIONS", w, { size: T.head - 2 }),
       ...chart(w),
-      ...small(`*Engraved for this paper. Busiest month, ${date(`${busiestMonth.month}-01`, { month: "long" })}, with ${fmt(busiestMonth.count)}.*`, w, { mode: "center" }),
+      ...small(`*Busiest month, ${date(`${busiestMonth.month}-01`, { month: "long" })}, with ${fmt(busiestMonth.count)}.*`, w, { mode: "center" }),
     ],
   },
   {
@@ -480,6 +605,11 @@ const SECTIONS = [
         "**OCTOBER.**—CRB Lookup shipped; Beijing FC Android application; Mandai; SOKA planned.",
         "**NOVEMBER.**—SOKA, Sprint 1; the FPL autopilot.",
       ]),
+  },
+  {
+    title: "THE PORTRAIT GALLERY",
+    note: "*Favourite characters of anime and manga, as kept at the Editor’s desk. Miss Ackerman holds first place.*",
+    wide: (w) => gallery(w),
   },
   {
     title: "SOCIETY NOTES, CONTACT & CORRESPONDENCE",
@@ -651,8 +781,8 @@ function build({ W, M, cols, type }) {
     }
     if (s.note) y += stack(small(s.note, CW, { mode: "center", after: 12 }), M, y);
     if (s.flow) columns(balance(s.flow(colW).flat(), cols));
-    else if (wide) columns(s.columns.map((make) => make(colW).flat()));
-    else columns([s.columns.flatMap((make, i) => [...(i ? rule(colW, { part: 0.4, before: 14, after: 14 }) : []), ...make(colW).flat()])]);
+    else if (s.columns && wide) columns(s.columns.map((make) => make(colW).flat()));
+    else if (s.columns) columns([s.columns.flatMap((make, i) => [...(i ? rule(colW, { part: 0.4, before: 14, after: 14 }) : []), ...make(colW).flat()])]);
     if (s.wide) y += stack(s.wide(CW).flat(), M, y);
   }
 
@@ -676,6 +806,8 @@ function build({ W, M, cols, type }) {
 <filter id="stain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.005 0.008" numOctaves="3" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.41  0 0 0 0 0.20  0 0 0 0.75 -0.27"/></filter>
 <filter id="ink" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
 <linearGradient id="edge" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#6B4F26" stop-opacity="0.28"/><stop offset="0.06" stop-color="#6B4F26" stop-opacity="0"/><stop offset="0.94" stop-color="#6B4F26" stop-opacity="0"/><stop offset="1" stop-color="#6B4F26" stop-opacity="0.28"/></linearGradient>
+<filter id="plate" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.2" intercept="-0.06"/><feFuncG type="linear" slope="1.17" intercept="-0.08"/><feFuncB type="linear" slope="1.08" intercept="-0.12"/></feComponentTransfer></filter>
+<pattern id="hatch2" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="0.7" height="2.6" fill="${INK}"/></pattern>
 <pattern id="hatch" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.3" height="3.2" fill="${INK}"/></pattern>
 </defs>
 <rect width="${W}" height="${H}" fill="${PAPER}"/>
