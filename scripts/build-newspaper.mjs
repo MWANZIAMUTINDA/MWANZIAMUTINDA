@@ -13,6 +13,10 @@
 // written below. The figures (issue number, date, weather, markets, ledger,
 // city) come from data/stats.json, so the nightly refresh keeps them current.
 //
+// The sheet is aged: torn along every edge, folded, foxed and water-stained.
+// The damage is drawn from a fixed seed, so it is the same on every build,
+// and it stays inside the margins, so no text is lost.
+//
 // Design: paper and ink throughout, with one spot colour kept for the city,
 // the one bright thing on the page. Every space is a multiple of 4, there
 // are four text sizes, and figures are set on dotted ledger lines.
@@ -28,7 +32,7 @@ import harfbuzz from "harfbuzzjs";
 
 const DATA = JSON.parse(readFileSync("data/stats.json", "utf8"));
 const INK = "#1C1B18";
-const PAPER = "#F4ECD8";
+const PAPER = "#ECDFC0";
 const SPOT = "#9B2D1F"; // printer's red, used in the city only
 
 // ---------------------------------------------------------------- fonts
@@ -758,6 +762,107 @@ const SECTIONS = [
   },
 ];
 
+// ---------------------------------------------------------------- age
+
+// The wear of a century on a W by H sheet with margin M: the torn outline,
+// what lies under the print (spots and stains) and what lies over it (folds
+// and browned edges).
+function age(W, H, M) {
+  let seed = W * 7919;
+  const rnd = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const between = (a, b) => a + rnd() * (b - a);
+
+  // Walk the four edges, wandering a few pixels inward, with a bite torn out
+  // every few hundred pixels and each corner worn off.
+  const deep = M - 10;
+  const corners = [0, 1, 2, 3].map(() => between(6, M - 6));
+  const sides = [
+    { from: [0, 0], dir: [1, 0], inward: [0, 1], len: W },
+    { from: [W, 0], dir: [0, 1], inward: [-1, 0], len: H },
+    { from: [W, H], dir: [-1, 0], inward: [0, -1], len: W },
+    { from: [0, H], dir: [0, -1], inward: [1, 0], len: H },
+  ];
+  const pts = [];
+  sides.forEach((side, k) => {
+    let drift = 1;
+    let bite = null;
+    for (let d = corners[k]; d < side.len - corners[(k + 1) % 4]; ) {
+      const step = between(4, 13);
+      drift = Math.max(0, Math.min(4.5, drift + between(-1.3, 1.3)));
+      let depth = 0.5 + drift + rnd() * 2.2;
+      if (!bite && rnd() < step / 300) bite = { len: between(12, 44), left: 0, depth: deep * between(0.45, 1) };
+      if (bite) {
+        const t = bite.left / bite.len;
+        depth += bite.depth * (1 - Math.abs(2 * t - 1)) * between(0.8, 1);
+        bite.left += step;
+        if (bite.left >= bite.len) bite = null;
+      }
+      pts.push([side.from[0] + side.dir[0] * d + side.inward[0] * depth, side.from[1] + side.dir[1] * d + side.inward[1] * depth]);
+      d += step;
+    }
+  });
+  const outline = `M${pts.map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}Z`;
+
+  // Foxing: small rust spots, thickest toward the edges, and a few blotches.
+  let spots = "";
+  for (let i = 0, count = Math.round((W * H) / 14000); i < count; i++) {
+    const nearEdge = rnd() < 0.5;
+    const x = nearEdge ? (rnd() < 0.5 ? between(0, M * 1.6) : W - between(0, M * 1.6)) : between(0, W);
+    spots += `<circle cx="${n(x)}" cy="${n(between(0, H))}" r="${n(between(0.7, 3.2))}" fill-opacity="${n(between(0.12, 0.4))}"/>`;
+  }
+  let blotches = "";
+  for (let i = 0, count = Math.round(H / 420); i < count; i++) {
+    blotches += `<ellipse cx="${n(between(0, W))}" cy="${n(between(0, H))}" rx="${n(between(18, 60))}" ry="${n(between(14, 44))}" fill-opacity="${n(between(0.05, 0.11))}"/>`;
+  }
+  // Water stains: a pale pool with a darker tide line.
+  let rings = "";
+  for (let i = 0, count = Math.max(2, Math.round(H / 1500)); i < count; i++) {
+    const cx = i % 2 ? W - between(20, W * 0.25) : between(20, W * 0.25);
+    const cy = (H * (i + between(0.3, 0.7))) / count;
+    const rx = between(W * 0.09, W * 0.17);
+    const ry = rx * between(0.6, 0.95);
+    rings += `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" transform="rotate(${n(between(-30, 30))} ${n(cx)} ${n(cy)})" fill="#7A5522" fill-opacity="0.07" stroke="#5E3F17" stroke-opacity="0.3" stroke-width="2"/>`;
+  }
+
+  // Folds: the sheet was folded once down the middle and then across, so
+  // each crease is a shadow, a worn pale line and a hairline of dirt.
+  const crease = (x, y, w, h) => {
+    const flat = w > h;
+    return `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="url(#${flat ? "foldH" : "foldV"})"/>` +
+      `<rect x="${n(flat ? x : x + w / 2 - 0.6)}" y="${n(flat ? y + h / 2 - 0.6 : y)}" width="${n(flat ? w : 1.2)}" height="${n(flat ? 1.2 : h)}" fill="#FFF8E6" fill-opacity="0.45"/>` +
+      `<rect x="${n(flat ? x : x + w / 2 + 0.6)}" y="${n(flat ? y + h / 2 + 0.6 : y)}" width="${n(flat ? w : 0.6)}" height="${n(flat ? 0.6 : h)}" fill="#3A2810" fill-opacity="0.3"/>`;
+  };
+  let folds = crease(W / 2 - 9, 0, 18, H);
+  const across = Math.max(1, Math.round(H / 950) - 1);
+  for (let i = 1; i <= across; i++) {
+    const y = (H * i) / (across + 1) + between(-30, 30);
+    folds += crease(0, y - 9, W, 18);
+    // Where two folds cross, the paper is rubbed thin.
+    folds += `<ellipse cx="${W / 2}" cy="${n(y)}" rx="13" ry="10" fill="#FFF8E6" fill-opacity="0.4" filter="url(#soft)"/>`;
+  }
+
+  return {
+    defs: `<clipPath id="torn"><path d="${outline}"/></clipPath>
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="softer" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+<filter id="speck" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0.5"/></filter>
+<linearGradient id="foldH" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3A2810" stop-opacity="0"/><stop offset="0.5" stop-color="#3A2810" stop-opacity="0.2"/><stop offset="0.52" stop-color="#3A2810" stop-opacity="0.03"/><stop offset="1" stop-color="#3A2810" stop-opacity="0"/></linearGradient>
+<linearGradient id="foldV" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3A2810" stop-opacity="0"/><stop offset="0.5" stop-color="#3A2810" stop-opacity="0.2"/><stop offset="0.52" stop-color="#3A2810" stop-opacity="0.03"/><stop offset="1" stop-color="#3A2810" stop-opacity="0"/></linearGradient>`,
+    under: `<g fill="#7A4A18" filter="url(#softer)">${blotches}</g>
+<g filter="url(#soft)">${rings}</g>
+<g fill="#6E3F12" filter="url(#speck)">${spots}</g>`,
+    over: `${folds}
+<path d="${outline}" fill="none" stroke="#4A3012" stroke-opacity="0.5" stroke-width="${M}" filter="url(#softer)"/>
+<path d="${outline}" fill="none" stroke="#3A2408" stroke-opacity="0.55" stroke-width="5" filter="url(#soft)"/>
+<path d="${outline}" fill="none" stroke="#2A1A06" stroke-opacity="0.6" stroke-width="1.2"/>`,
+  };
+}
+
 // ---------------------------------------------------------------- layout
 
 // Fill the columns to the smallest common height that holds everything.
@@ -911,6 +1016,7 @@ function build({ W, M, cols, type }) {
     y,
   );
   const H = grid(y + 32);
+  const wear = age(W, H, M);
 
   const title = `The Daily Commit, No. ${issue}: the GitHub profile of MWANZIAMUTINDA as a newspaper front page`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(title)}">
@@ -918,20 +1024,25 @@ function build({ W, M, cols, type }) {
 <defs>
 <style>/*FONTS*/text{font-family:Paper,Georgia,'Times New Roman',serif;fill:${INK}}.b{font-weight:700}.i{font-style:italic}.k{font-family:PaperBlack,'Old English Text MT',Georgia,serif}.s{fill:${SPOT}}</style>
 <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0.26  0 0 0 0 0.20  0 0 0 0 0.12  0 0 0 0.8 -0.30"/></filter>
-<filter id="stain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.005 0.008" numOctaves="3" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.41  0 0 0 0 0.20  0 0 0 0.6 -0.24"/></filter>
+<filter id="stain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.005 0.008" numOctaves="3" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.41  0 0 0 0 0.20  0 0 0 0.85 -0.3"/></filter>
 <filter id="ink" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
 <filter id="plate" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.2" intercept="-0.06"/><feFuncG type="linear" slope="1.17" intercept="-0.08"/><feFuncB type="linear" slope="1.08" intercept="-0.12"/></feComponentTransfer></filter>
 <filter id="medal" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="0.8" intercept="0.22"/><feFuncG type="linear" slope="0.8" intercept="0.2"/><feFuncB type="linear" slope="0.8" intercept="0.15"/></feComponentTransfer></filter>
+${wear.defs}
 <linearGradient id="edge" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#6B4F26" stop-opacity="0.28"/><stop offset="0.06" stop-color="#6B4F26" stop-opacity="0"/><stop offset="0.94" stop-color="#6B4F26" stop-opacity="0"/><stop offset="1" stop-color="#6B4F26" stop-opacity="0.28"/></linearGradient>
 <pattern id="hatch" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="0.7" height="2.6" fill="${INK}"/></pattern>
 </defs>
+<g clip-path="url(#torn)">
 <rect width="${W}" height="${H}" fill="${PAPER}"/>
 <rect width="${W}" height="${H}" filter="url(#stain)"/>
 <rect width="${W}" height="${H}" filter="url(#grain)"/>
 <rect width="${W}" height="${H}" fill="url(#edge)"/>
+${wear.under}
 <rect x="8" y="8" width="${W - 16}" height="${H - 16}" fill="none" stroke="${INK}" stroke-width="2.5"/>
 <rect x="14" y="14" width="${W - 28}" height="${H - 28}" fill="none" stroke="${INK}" stroke-width="0.8"/>
 ${out.join("\n")}
+${wear.over}
+</g>
 </svg>
 `;
 }
