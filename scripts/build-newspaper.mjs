@@ -8,14 +8,14 @@
 // page looks the same on every device.
 //
 // The pictures are the profile's own: the isometric contribution city and
-// the portraits in assets/anime/. The stories are written below. The figures (issue number, date, weather,
+// the portraits in assets/anime/, and GitHub's achievement badges. The stories are written below. The figures (issue number, date, weather,
 // markets, ledger, city) come from data/stats.json, so the nightly refresh
 // keeps them current.
 //
 // Fonts: Old Standard TT and UnifrakturMaguntia, SIL Open Font License
 // (fonts/OFL-*.txt).
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import subsetFont from "subset-font";
 import fontverter from "fontverter";
 import harfbuzz from "harfbuzzjs";
@@ -401,6 +401,54 @@ function gallery(w) {
   ];
 }
 
+// GitHub's own achievement badges, from assets/achievements/, in their real
+// colours: the one hand-tinted plate on the page. A badge earned more than
+// once carries its tier on a tag. An achievement with no image on file is
+// named in words instead.
+const MEDALS = DATA.achievements.map((a) => {
+  const file = `assets/achievements/${a.name.toLowerCase().replaceAll(" ", "-")}.png`;
+  return { ...a, href: existsSync(file) ? `data:image/png;base64,${readFileSync(file).toString("base64")}` : null };
+});
+
+function medals(w) {
+  const shown = MEDALS.filter((m) => m.href);
+  if (!shown.length) return [];
+  const perRow = Math.min(shown.length, 4);
+  const cell = w / perRow;
+  const size = Math.min(cell - 8, 76);
+  const names = shown.map((m) =>
+    para(m.name, cell - 4, { size: T.tiny + 1, lead: (T.tiny + 1) * 1.25, mode: "center", face: "b" }),
+  );
+  const rowH = size + 5 + Math.max(...names.map((c) => c.reduce((sum, it) => sum + it.h, 0))) + 8;
+  return [
+    {
+      h: rowH * Math.ceil(shown.length / perRow),
+      draw: (x0, y0) =>
+        shown
+          .map((m, i) => {
+            const cx = x0 + (i % perRow) * cell + cell / 2;
+            const y = y0 + Math.floor(i / perRow) * rowH;
+            let out = `<image href="${m.href}" x="${n(cx - size / 2)}" y="${n(y)}" width="${n(size)}" height="${n(size)}" style="mix-blend-mode:multiply"/>`;
+            if (m.tier > 1) {
+              const tag = `×${m.tier}`;
+              const tw = width(tag, "b", T.tiny + 1) + 9;
+              const tx = cx + size / 2 - tw + 2;
+              const ty = y + size - 15;
+              out += `<rect x="${n(tx)}" y="${n(ty)}" width="${n(tw)}" height="14" rx="7" fill="${PAPER}" stroke="${INK}" stroke-width="1"/>`;
+              out += label(tag, tx + tw / 2, ty + 10.4, { size: T.tiny + 1, face: "b", anchor: "middle" });
+            }
+            let cy = y + size + 5;
+            for (const it of names[i]) {
+              out += it.draw(cx - cell / 2 + 2, cy);
+              cy += it.h;
+            }
+            return out;
+          })
+          .join(""),
+    },
+  ];
+}
+
 // ---------------------------------------------------------------- the edition
 
 const updated = DATA.updated;
@@ -423,7 +471,7 @@ const market = DATA.languages.map((l) => {
 const firm = market.filter((l) => l.move >= 1).map((l) => l.name);
 const easy = market.filter((l) => l.move <= -1).map((l) => l.name);
 const remarks = [firm.length && `${list(firm)} firmer`, easy.length && `${list(easy)} easier`].filter(Boolean).join("; ") || "The market steady";
-const honours = DATA.achievements.map((a) => (a.tier > 1 ? `${a.name} ×${a.tier}` : a.name));
+const unpictured = MEDALS.filter((m) => !m.href).map((a) => (a.tier > 1 ? `${a.name} ×${a.tier}` : a.name));
 
 const BANNER = "CREDIT CHECKS NOW ANSWERED INSIDE THE LOAN FORM";
 const DECKS = [
@@ -549,7 +597,9 @@ const SECTIONS = [
         ...leader("Lines removed", fmt(DATA.lines.removed), w),
         ...leader("Repositories kept", fmt(DATA.repositories), w),
         ...gap(5),
-        ...(honours.length ? para(`**HONOURS CONFERRED** by GitHub: ${honours.join(", ")}.`, w) : []),
+        ...(MEDALS.length ? para("**HONOURS CONFERRED** by GitHub.", w, { mode: "center", keep: true, after: 6 }) : []),
+        ...medals(w),
+        ...(unpictured.length ? para(`Also: ${unpictured.join(", ")}.`, w, { mode: "center" }) : []),
       ],
     ],
     wide: (w) => [
