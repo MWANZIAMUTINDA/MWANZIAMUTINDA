@@ -8,7 +8,8 @@
 // page looks the same on every device.
 //
 // The pictures are the profile's own: the isometric contribution city, the
-// portraits in assets/anime/ and GitHub's achievement badges. The stories are
+// portraits in assets/anime/, a photograph in assets/photos/ and GitHub's
+// achievement badges. The stories are
 // written below. The figures (issue number, date, weather, markets, ledger,
 // city) come from data/stats.json, so the nightly refresh keeps them current.
 //
@@ -525,6 +526,30 @@ function medals(w) {
   );
 }
 
+// A photograph the width of a column, printed as a plate in a double frame
+// with its caption beneath, and kept whole.
+function photo(w, file, text) {
+  const href = `data:image/jpeg;base64,${readFileSync(file).toString("base64")}`;
+  const side = grid(w) - 8;
+  const caption = small(text, w, { mode: "center" });
+  return [
+    {
+      h: side + 16 + total(caption),
+      draw: (x, y) => {
+        const px = x + (w - side) / 2;
+        let out = `<image href="${href}" x="${n(px)}" y="${n(y + 4)}" width="${side}" height="${side}" preserveAspectRatio="xMidYMid slice" filter="url(#plate)" style="mix-blend-mode:multiply"/>`;
+        out += `<rect x="${n(px)}" y="${n(y + 4)}" width="${side}" height="${side}" fill="none" stroke="${INK}" stroke-width="1.4"/><rect x="${n(px - 3)}" y="${n(y + 1)}" width="${side + 6}" height="${side + 6}" fill="none" stroke="${INK}" stroke-width="0.5"/>`;
+        let cy = y + side + 16;
+        for (const it of caption) {
+          out += it.draw(x, cy);
+          cy += it.h;
+        }
+        return out;
+      },
+    },
+  ];
+}
+
 // ---------------------------------------------------------------- the edition
 
 const updated = DATA.updated;
@@ -596,6 +621,8 @@ const SECTIONS = [
   {
     title: "THE EDITOR’S DESK",
     flow: (w) => [
+      ...photo(w, "assets/photos/city-view.jpg", "*A view over the city.—From a photograph.*"),
+      ...gap(16),
       ...story(w, "ON THE MOVEMENT OF MONEY", null, [
         "THE EDITOR of this paper, **Sylvester Mutinda Mwanzia**, is a full-stack engineer at Wakandi Kenya, in Nairobi. The business of this desk is software for the way money moves in this country: for SACCOs, chamas and churches; for M-Pesa and SMS; and for the credit checks that come before a loan.",
         "The work runs across the whole stack, from the database schema and its row-level security to the screens people use on a telephone, and nothing is shipped without tests.",
