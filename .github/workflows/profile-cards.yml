@@ -51,9 +51,12 @@ jobs:
       - name: Draw the cards
         run: npm run cards
 
+      - name: Print the newspaper
+        run: npm run paper
+
       - name: Commit if anything changed
         run: |
-          git add assets/cards data README.md
+          git add assets/cards assets/newspaper data README.md
           if git diff --cached --quiet; then
             echo "No changes."
             exit 0
