@@ -607,6 +607,55 @@ function hand(w, value) {
   ];
 }
 
+// A chess diagram in the manner of an old newspaper column: hatched dark
+// squares, pieces drawn in a 40-unit box. Position: the end of Morphy's
+// "Opera Game" (Paris, 1858), White's rook mating on d8.
+const MEN = {
+  p: '<circle cx="20" cy="13" r="5"/><path d="M16 18h8l3 11H13z"/>',
+  r: '<path d="M11 7h4v3h3V7h4v3h3V7h4v7l-3 3v9l3 3H11l3-3v-9l-3-3z"/>',
+  b: '<circle cx="20" cy="4.5" r="1.8"/><path d="M20 6c-5 5-7 8-7 12 0 3 2 5 4 6l-3 5h12l-3-5c2-1 4-3 4-6 0-4-2-7-7-12z"/><path class="cut" d="M22.5 11l-4 6"/>',
+  n: '<path d="M12 29c0-8 3-11 6-13l-6 3-3-3 6-8 3-3 1 3c7 1 11 7 11 21z"/><path class="cut" d="M16 11h1.5"/>',
+  q: '<path d="M9 12l4 17h14l4-17-6 8-1-11-4 10-4-10-1 11z"/><circle cx="9" cy="11" r="1.7"/><circle cx="16" cy="8" r="1.7"/><circle cx="24" cy="8" r="1.7"/><circle cx="31" cy="11" r="1.7"/>',
+  k: '<path d="M19 3h2v3h3v2h-3v6h-2V8h-3V6h3z"/><path d="M13 29c-4-6-3-12 2-12 3 0 5 2 5 4 0-2 2-4 5-4 5 0 6 6 2 12z"/>',
+};
+const FOOT = '<path d="M12 33h16l-2-4H14z"/><path d="M9 36h22v-3H9z"/>';
+const OPERA = { white: "Kc1 Rd8 Bg5 a2 b2 c2 e4 f2 g2 h2", black: "Ke8 Qe6 Nb8 Bf8 Rh8 a7 e5 f7 g7 h7" };
+
+const OPERA_MOVES = "e4 e5,Nf3 d6,d4 Bg4,dxe5 Bxf3,Qxf3 dxe5,Bc4 Nf6,Qb3 Qe7,Nc3 c6,Bg5 b5,Nxb5 cxb5,Bxb5+ Nbd7,O-O-O Rd8,Rxd7 Rxd7,Rd1 Qe6,Bxd7+ Nxd7,Qb8+ Nxb8,Rd8#".split(",").map((m) => m.split(" "));
+
+function chess(w) {
+  const side = Math.min(grid(w) - 8, 240);
+  const sq = side / 8;
+  const top = small("BLACK.", w, { mode: "center", spacing: 1 });
+  const foot = small("WHITE.", w, { mode: "center", spacing: 1 });
+  return [
+    {
+      h: total(top) + side + 16 + total(foot),
+      draw: (x, y) => {
+        const bx = x + (w - side) / 2;
+        const by = y + total(top) + 6;
+        let out = top.map((it) => it.draw(x, y)).join("");
+        out += `<defs><pattern id="squares" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H2.4" stroke="${INK}" stroke-width="1.1"/></pattern></defs>`;
+        out += `<rect x="${n(bx)}" y="${n(by)}" width="${side}" height="${side}" fill="#F5EDD6"/>`;
+        for (let r = 0; r < 8; r++)
+          for (let c = 0; c < 8; c++)
+            if ((r + c) % 2 === 1) out += `<rect x="${n(bx + c * sq)}" y="${n(by + r * sq)}" width="${n(sq)}" height="${n(sq)}" fill="url(#squares)"/>`;
+        out += `<rect x="${n(bx)}" y="${n(by)}" width="${side}" height="${side}" fill="none" stroke="${INK}" stroke-width="1.2"/><rect x="${n(bx - 3)}" y="${n(by - 3)}" width="${side + 6}" height="${side + 6}" fill="none" stroke="${INK}" stroke-width="0.5"/>`;
+        for (const [colour, men] of Object.entries(OPERA))
+          for (const man of men.split(" ")) {
+            const kind = man.length === 3 ? man[0].toLowerCase() : "p";
+            const c = man.at(-2).charCodeAt(0) - 97;
+            const r = 8 - +man.at(-1);
+            const [fill, cut] = colour === "white" ? ["#F5EDD6", INK] : [INK, "#F5EDD6"];
+            // A patch of plain paper under each man keeps it clear of the hatching.
+            out += `<g transform="translate(${n(bx + c * sq)} ${n(by + r * sq)}) scale(${n(sq / 40 * 100) / 100})"><g fill="#F5EDD6" stroke="#F5EDD6" stroke-width="5" stroke-linejoin="round">${MEN[kind]}${FOOT}</g><g fill="${fill}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round">${MEN[kind].replaceAll('class="cut"', `fill="none" stroke="${cut}" stroke-width="1.8" stroke-linecap="round"`)}${FOOT}</g></g>`;
+          }
+        return out + foot.map((it) => it.draw(x, by + side + 6)).join("");
+      },
+    },
+  ];
+}
+
 function photo(w, file, text) {
   const href = `data:image/jpeg;base64,${readFileSync(file).toString("base64")}`;
   const side = grid(w) - 8;
@@ -790,6 +839,22 @@ const SECTIONS = [
       ...gap(24),
       ...head("A BIRD’S-EYE VIEW OF THE YEAR’S CONTRIBUTIONS", w),
       ...city(w),
+    ],
+  },
+  {
+    title: "THE CHESS COLUMN",
+    columns: [
+      (w) => [
+        ...head("CHECKMATE", w),
+        ...para("**THE GAME AT THE OPERA.**—Played at Paris in 1858 by Mr. Morphy, with White, against the Duke of Brunswick and Count Isouard in consultation. White brought out every piece while half of Black’s stood at home. At the sixteenth move the Queen was given up on the Knight’s square; at the seventeenth the Rook mated on the eighth rank, the Bishop guarding it. The diagram shows the close: the Black King is in check and has no square.", w, { drop: true, after: 4 }),
+        ...para("**A CHALLENGE.**—The Editor claims mastery of this game, and will meet any reader over the board.", w, { indent: 12 }),
+      ],
+      (w) => chess(w),
+      (w) => [
+        ...head("THE MOVES", w),
+        ...cells(["", "White", "Black"], [0.2, 0.4, 0.4], w, { face: "i", keep: true }),
+        ...OPERA_MOVES.flatMap(([white, black], i) => cells([`${i + 1}.`, white, black ?? ""], [0.2, 0.4, 0.4], w)),
+      ],
     ],
   },
   {
