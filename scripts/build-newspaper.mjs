@@ -29,7 +29,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { feature } from "topojson-client";
+import { feature, mesh } from "topojson-client";
 import subsetFont from "subset-font";
 import fontverter from "fontverter";
 import harfbuzz from "harfbuzzjs";
@@ -798,12 +798,17 @@ const WORLD = (() => {
   return feature(atlas, atlas.objects.land).features.flatMap((g) => (g.geometry.type === "Polygon" ? [g.geometry.coordinates] : g.geometry.coordinates));
 })();
 
+// Frontiers between countries (not coastlines), and Kenya itself.
+const NATIONS = createRequire(import.meta.url)("world-atlas/countries-110m.json");
+const BORDERS = mesh(NATIONS, NATIONS.objects.countries, (a, b) => a !== b).coordinates;
+const KENYA = feature(NATIONS, NATIONS.objects.countries).features.find((c) => c.properties.name === "Kenya");
+
 function worldMap(w) {
   const mw = Math.min(grid(w) - 8, 720);
   const [north, south] = [84, -58];
   const k = mw / 360;
   const mh = Math.round((north - south) * k);
-  const caption = small(`*The world, showing the situation of this office: Nairobi, Kenya, ${HOME.where}*`, w, { mode: "center" });
+  const caption = small(`*The world and its countries, showing the situation of this office: Nairobi, Kenya (in red), ${HOME.where}*`, w, { mode: "center" });
   return [
     {
       h: mh + 20 + total(caption),
@@ -839,6 +844,10 @@ function worldMap(w) {
         for (let lon = -150; lon <= 150; lon += 30) out += `<path d="M${at(lon, north).join(" ")}V${n(my + mh)}" stroke="${INK}" stroke-opacity="0.22" stroke-width="0.5"/>`;
         for (let lat = -30; lat <= 60; lat += 30) out += `<path d="M${n(mx)} ${at(0, lat)[1]}H${n(mx + mw)}" stroke="${INK}" stroke-opacity="${lat === 0 ? 0.5 : 0.22}" stroke-width="0.5"${lat === 0 ? ' stroke-dasharray="4 3"' : ""}/>`;
         out += `<path d="${land}" fill="#CDBB91" stroke="${INK}" stroke-width="${mw > 500 ? 0.7 : 0.5}" stroke-linejoin="round"/></g>`;
+        // Frontiers, broken wherever a line would jump across the 180th meridian.
+        const frontiers = BORDERS.map((line) => line.map((p, i) => (i && Math.abs(p[0] - line[i - 1][0]) < 180 ? "L" : "M") + at(p[0], p[1]).join(" ")).join("")).join("");
+        const kenya = (KENYA.geometry.type === "Polygon" ? [KENYA.geometry.coordinates] : KENYA.geometry.coordinates).flat().map((ring) => draw(ring, 0)).join("");
+        out = out.slice(0, -4) + `<path d="${kenya}" fill="${SPOT}" fill-opacity="0.38"/><path d="${frontiers}" fill="none" stroke="${INK}" stroke-opacity="0.6" stroke-width="${mw > 500 ? 0.45 : 0.3}" stroke-linejoin="round"/></g>`;
         out += `<rect x="${n(mx)}" y="${n(my)}" width="${mw}" height="${mh}" fill="none" stroke="${INK}" stroke-width="1.4"/><rect x="${n(mx - 3)}" y="${n(my - 3)}" width="${mw + 6}" height="${mh + 6}" fill="none" stroke="${INK}" stroke-width="0.5"/>`;
         // The office: a red point in a ring, named on a tag out in the ocean.
         const [hx, hy] = at(HOME.lon, HOME.lat);
