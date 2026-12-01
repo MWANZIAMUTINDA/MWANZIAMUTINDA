@@ -13,7 +13,9 @@
 // written below. The figures (issue number, date, weather, markets, ledger,
 // city) come from data/stats.json, so the nightly refresh keeps them current.
 //
-// The sheet is aged: torn along every edge, folded, foxed and water-stained.
+// The sheet is aged the way a folded newspaper ages: split and chipped at
+// its folds, torn along every edge, browned from the edges inward, foxed,
+// water-stained, its ink rubbed pale in patches, and lying on a soft shadow.
 // The damage is drawn from a fixed seed, so it is the same on every build,
 // and it stays inside the margins, so no text is lost.
 //
@@ -764,9 +766,13 @@ const SECTIONS = [
 
 // ---------------------------------------------------------------- age
 
-// The wear of a century on a W by H sheet with margin M: the torn outline,
-// what lies under the print (spots and stains) and what lies over it (folds
-// and browned edges).
+const BLEED = 12; // clear space round the sheet, for its shadow
+
+// The wear of a century on a W by H sheet with margin M. The sheet was
+// folded down the middle and then across, and everything follows from that:
+// it has split a little along the folds, chipped where they meet the edges,
+// browned from the edges inward and rubbed pale along the creases.
+// Returns the pieces of the page that carry it.
 function age(W, H, M) {
   let seed = W * 7919;
   const rnd = () => {
@@ -777,89 +783,124 @@ function age(W, H, M) {
   };
   const between = (a, b) => a + rnd() * (b - a);
 
-  // Walk the four edges, wandering a few pixels inward, with a bite torn out
-  // every few hundred pixels and each corner worn off.
-  const deep = M - 10;
-  const corners = [0, 1, 2, 3].map(() => between(6, M - 6));
+  const across = Math.max(1, Math.round(H / 950) - 1);
+  const foldsY = Array.from({ length: across }, (_, i) => (H * (i + 1)) / (across + 1) + between(-30, 30));
+
+  // The outline. Each edge wanders a few pixels and loses pieces: chips at
+  // the fold ends, splits along the centre fold, the odd long shallow loss,
+  // and random chips between. Nothing reaches the print.
+  const deep = M - 8;
+  const corners = [between(4, 10), between(4, 10), between(M * 0.5, M - 6), between(4, 12)];
+  const chip = (at, len, depth) => ({ at: at - len / 2, len, depth, peak: between(0.3, 0.7), power: between(0.6, 1.5) });
   const sides = [
-    { from: [0, 0], dir: [1, 0], inward: [0, 1], len: W },
-    { from: [W, 0], dir: [0, 1], inward: [-1, 0], len: H },
-    { from: [W, H], dir: [-1, 0], inward: [0, -1], len: W },
-    { from: [0, H], dir: [0, -1], inward: [1, 0], len: H },
+    { from: [0, 0], dir: [1, 0], inward: [0, 1], len: W, forced: [chip(W / 2, between(5, 8), deep)] },
+    { from: [W, 0], dir: [0, 1], inward: [-1, 0], len: H, forced: foldsY.map((y) => chip(y, between(14, 30), deep * between(0.5, 1))) },
+    { from: [W, H], dir: [-1, 0], inward: [0, -1], len: W, forced: [chip(W / 2, between(6, 10), deep)] },
+    { from: [0, H], dir: [0, -1], inward: [1, 0], len: H, forced: foldsY.map((y) => chip(H - y, between(14, 30), deep * between(0.5, 1))) },
   ];
   const pts = [];
   sides.forEach((side, k) => {
+    const chips = [...side.forced];
+    for (let d = 60; d < side.len - 60; d += between(140, 420)) {
+      chips.push(rnd() < 0.3 ? chip(d, between(70, 160), deep * between(0.2, 0.4)) : chip(d, between(8, 36), deep * between(0.3, 0.9)));
+    }
     let drift = 1;
-    let bite = null;
-    for (let d = corners[k]; d < side.len - corners[(k + 1) % 4]; ) {
-      const step = between(4, 13);
-      drift = Math.max(0, Math.min(4.5, drift + between(-1.3, 1.3)));
-      let depth = 0.5 + drift + rnd() * 2.2;
-      if (!bite && rnd() < step / 300) bite = { len: between(12, 44), left: 0, depth: deep * between(0.45, 1) };
-      if (bite) {
-        const t = bite.left / bite.len;
-        depth += bite.depth * (1 - Math.abs(2 * t - 1)) * between(0.8, 1);
-        bite.left += step;
-        if (bite.left >= bite.len) bite = null;
+    for (let d = corners[k]; d < side.len - corners[(k + 1) % 4]; d += between(2, 6)) {
+      drift = Math.max(0, Math.min(3.5, drift + between(-0.9, 0.9)));
+      let depth = 0.5 + drift + rnd() * 1.4;
+      for (const c of chips) {
+        const t = (d - c.at) / c.len;
+        if (t <= 0 || t >= 1) continue;
+        const rise = t < c.peak ? t / c.peak : (1 - t) / (1 - c.peak);
+        depth = Math.max(depth, c.depth * rise ** c.power * between(0.82, 1));
       }
       pts.push([side.from[0] + side.dir[0] * d + side.inward[0] * depth, side.from[1] + side.dir[1] * d + side.inward[1] * depth]);
-      d += step;
     }
   });
-  const outline = `M${pts.map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}Z`;
+  const outline = "M" + pts.map(([x, y]) => n(x) + " " + n(y)).join("L") + "Z";
 
-  // Foxing: small rust spots, thickest toward the edges, and a few blotches.
+  // Foxing: rust spots, thickest toward the edges, and a few blotches.
   let spots = "";
-  for (let i = 0, count = Math.round((W * H) / 14000); i < count; i++) {
-    const nearEdge = rnd() < 0.5;
-    const x = nearEdge ? (rnd() < 0.5 ? between(0, M * 1.6) : W - between(0, M * 1.6)) : between(0, W);
-    spots += `<circle cx="${n(x)}" cy="${n(between(0, H))}" r="${n(between(0.7, 3.2))}" fill-opacity="${n(between(0.12, 0.4))}"/>`;
+  for (let i = 0, count = Math.round((W * H) / 11000); i < count; i++) {
+    const x = rnd() < 0.55 ? (rnd() < 0.5 ? between(0, M * 2) : W - between(0, M * 2)) : between(0, W);
+    const r = rnd() < 0.85 ? between(0.5, 1.8) : between(1.8, 3.6);
+    spots += '<circle cx="' + n(x) + '" cy="' + n(between(0, H)) + '" r="' + n(r) + '" fill-opacity="' + n(between(0.1, 0.34)) + '"/>';
   }
   let blotches = "";
-  for (let i = 0, count = Math.round(H / 420); i < count; i++) {
-    blotches += `<ellipse cx="${n(between(0, W))}" cy="${n(between(0, H))}" rx="${n(between(18, 60))}" ry="${n(between(14, 44))}" fill-opacity="${n(between(0.05, 0.11))}"/>`;
+  for (let i = 0, count = Math.round(H / 380); i < count; i++) {
+    blotches += '<ellipse cx="' + n(between(0, W)) + '" cy="' + n(between(0, H)) + '" rx="' + n(between(18, 70)) + '" ry="' + n(between(14, 48)) + '" fill-opacity="' + n(between(0.04, 0.1)) + '"/>';
   }
-  // Water stains: a pale pool with a darker tide line.
+  // Water stains: a pale pool with a darker tide line, in from one edge.
   let rings = "";
   for (let i = 0, count = Math.max(2, Math.round(H / 1500)); i < count; i++) {
-    const cx = i % 2 ? W - between(20, W * 0.25) : between(20, W * 0.25);
+    const rx = between(W * 0.1, W * 0.2);
+    const cx = i % 2 ? W - between(-rx * 0.3, rx * 0.6) : between(-rx * 0.3, rx * 0.6);
     const cy = (H * (i + between(0.3, 0.7))) / count;
-    const rx = between(W * 0.09, W * 0.17);
-    const ry = rx * between(0.6, 0.95);
-    rings += `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" transform="rotate(${n(between(-30, 30))} ${n(cx)} ${n(cy)})" fill="#7A5522" fill-opacity="0.07" stroke="#5E3F17" stroke-opacity="0.3" stroke-width="2"/>`;
+    rings += '<ellipse cx="' + n(cx) + '" cy="' + n(cy) + '" rx="' + n(rx) + '" ry="' + n(rx * between(0.6, 1.1)) + '" transform="rotate(' + n(between(-30, 30)) + " " + n(cx) + " " + n(cy) + ')" fill="#7A5522" fill-opacity="0.06" stroke="#5E3F17" stroke-opacity="0.26" stroke-width="1.6"/>';
   }
 
-  // Folds: the sheet was folded once down the middle and then across, so
-  // each crease is a shadow, a worn pale line and a hairline of dirt.
+  // Each panel between folds bows a little, so it catches the light at one
+  // side and falls into shade at the other.
+  let panels = "";
+  const edges = [0, ...foldsY, H];
+  for (let i = 0; i < edges.length - 1; i++) {
+    for (const x of [0, W / 2]) {
+      panels += '<rect x="' + n(x) + '" y="' + n(edges[i]) + '" width="' + n(W / 2) + '" height="' + n(edges[i + 1] - edges[i]) + '" fill="url(#' + ((i + (x ? 1 : 0)) % 2 ? "bowA" : "bowB") + ')"/>';
+    }
+  }
+
+  // A crease: a soft shadow, a rubbed pale line and a hairline of dirt. The
+  // ink along it is worn, so the pale line goes over the print.
   const crease = (x, y, w, h) => {
     const flat = w > h;
-    return `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="url(#${flat ? "foldH" : "foldV"})"/>` +
-      `<rect x="${n(flat ? x : x + w / 2 - 0.6)}" y="${n(flat ? y + h / 2 - 0.6 : y)}" width="${n(flat ? w : 1.2)}" height="${n(flat ? 1.2 : h)}" fill="#FFF8E6" fill-opacity="0.45"/>` +
-      `<rect x="${n(flat ? x : x + w / 2 + 0.6)}" y="${n(flat ? y + h / 2 + 0.6 : y)}" width="${n(flat ? w : 0.6)}" height="${n(flat ? 0.6 : h)}" fill="#3A2810" fill-opacity="0.3"/>`;
+    return (
+      '<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) + '" fill="url(#' + (flat ? "foldH" : "foldV") + ')"/>' +
+      '<rect x="' + n(flat ? x : x + w / 2 - 1) + '" y="' + n(flat ? y + h / 2 - 1 : y) + '" width="' + n(flat ? w : 2) + '" height="' + n(flat ? 2 : h) + '" fill="#FFF6E0" fill-opacity="0.34" filter="url(#speck)"/>' +
+      '<rect x="' + n(flat ? x : x + w / 2 + 1) + '" y="' + n(flat ? y + h / 2 + 1 : y) + '" width="' + n(flat ? w : 0.5) + '" height="' + n(flat ? 0.5 : h) + '" fill="#3A2810" fill-opacity="0.28"/>'
+    );
   };
-  let folds = crease(W / 2 - 9, 0, 18, H);
-  const across = Math.max(1, Math.round(H / 950) - 1);
-  for (let i = 1; i <= across; i++) {
-    const y = (H * i) / (across + 1) + between(-30, 30);
-    folds += crease(0, y - 9, W, 18);
-    // Where two folds cross, the paper is rubbed thin.
-    folds += `<ellipse cx="${W / 2}" cy="${n(y)}" rx="13" ry="10" fill="#FFF8E6" fill-opacity="0.4" filter="url(#soft)"/>`;
+  let folds = crease(W / 2 - 12, 0, 24, H);
+  for (const y of foldsY) {
+    folds += crease(0, y - 12, W, 24);
+    folds += '<ellipse cx="' + W / 2 + '" cy="' + n(y) + '" rx="14" ry="11" fill="#FFF6E0" fill-opacity="0.5" filter="url(#soft)"/>';
   }
 
+  const whole = 'width="' + W + '" height="' + H + '"';
   return {
-    defs: `<clipPath id="torn"><path d="${outline}"/></clipPath>
-<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
-<filter id="softer" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
-<filter id="speck" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0.5"/></filter>
-<linearGradient id="foldH" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3A2810" stop-opacity="0"/><stop offset="0.5" stop-color="#3A2810" stop-opacity="0.2"/><stop offset="0.52" stop-color="#3A2810" stop-opacity="0.03"/><stop offset="1" stop-color="#3A2810" stop-opacity="0"/></linearGradient>
-<linearGradient id="foldV" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3A2810" stop-opacity="0"/><stop offset="0.5" stop-color="#3A2810" stop-opacity="0.2"/><stop offset="0.52" stop-color="#3A2810" stop-opacity="0.03"/><stop offset="1" stop-color="#3A2810" stop-opacity="0"/></linearGradient>`,
-    under: `<g fill="#7A4A18" filter="url(#softer)">${blotches}</g>
-<g filter="url(#soft)">${rings}</g>
-<g fill="#6E3F12" filter="url(#speck)">${spots}</g>`,
-    over: `${folds}
-<path d="${outline}" fill="none" stroke="#4A3012" stroke-opacity="0.5" stroke-width="${M}" filter="url(#softer)"/>
-<path d="${outline}" fill="none" stroke="#3A2408" stroke-opacity="0.55" stroke-width="5" filter="url(#soft)"/>
-<path d="${outline}" fill="none" stroke="#2A1A06" stroke-opacity="0.6" stroke-width="1.2"/>`,
+    defs:
+      '<mask id="torn" maskUnits="userSpaceOnUse" x="0" y="0" ' + whole + '><path d="' + outline + '" fill="#fff" filter="url(#fray)"/></mask>\n' +
+      '<filter id="fray" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="2" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>\n' +
+      '<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>\n' +
+      '<filter id="softer" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>\n' +
+      '<filter id="softest" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="26"/></filter>\n' +
+      '<filter id="speck" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0.5"/></filter>\n' +
+      '<filter id="lift" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="5"/></filter>\n' +
+      // Long fibres in the sheet, running down the page.
+      '<filter id="fibre" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.55 0.012" numOctaves="2" seed="21"/><feColorMatrix type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.26  0 0 0 0 0.12  0 0 0 0.55 -0.22"/></filter>\n' +
+      // Patches where the ink has rubbed away, and pinholes in it.
+      '<filter id="rub" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="3" seed="15"/><feColorMatrix type="matrix" values="0 0 0 0 0.925  0 0 0 0 0.875  0 0 0 0 0.753  0 0 0 1.1 -0.57"/></filter>\n' +
+      '<filter id="pits" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="5"/><feColorMatrix type="matrix" values="0 0 0 0 0.925  0 0 0 0 0.875  0 0 0 0 0.753  0 0 0 8 -6.1"/></filter>\n' +
+      '<linearGradient id="foldH" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3A2810" stop-opacity="0"/><stop offset="0.5" stop-color="#3A2810" stop-opacity="0.2"/><stop offset="0.54" stop-color="#3A2810" stop-opacity="0.03"/><stop offset="1" stop-color="#3A2810" stop-opacity="0"/></linearGradient>\n' +
+      '<linearGradient id="foldV" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#3A2810" stop-opacity="0"/><stop offset="0.5" stop-color="#3A2810" stop-opacity="0.2"/><stop offset="0.54" stop-color="#3A2810" stop-opacity="0.03"/><stop offset="1" stop-color="#3A2810" stop-opacity="0"/></linearGradient>\n' +
+      '<linearGradient id="bowA" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#FFF8E8" stop-opacity="0.1"/><stop offset="0.5" stop-color="#FFF8E8" stop-opacity="0"/><stop offset="1" stop-color="#2A1A06" stop-opacity="0.09"/></linearGradient>\n' +
+      '<linearGradient id="bowB" x1="1" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFF8E8" stop-opacity="0.08"/><stop offset="0.5" stop-color="#FFF8E8" stop-opacity="0"/><stop offset="1" stop-color="#2A1A06" stop-opacity="0.07"/></linearGradient>',
+    shadow: '<path d="' + outline + '" transform="translate(1.5 3.5)" fill="#000" fill-opacity="0.38" filter="url(#lift)"/>',
+    under:
+      "<rect " + whole + ' filter="url(#fibre)"/>\n' +
+      // Browning from the edges inward: broad and faint, then closer and deeper.
+      '<path d="' + outline + '" fill="none" stroke="#6B4A1C" stroke-opacity="0.3" stroke-width="' + M * 4 + '" filter="url(#softest)"/>\n' +
+      '<path d="' + outline + '" fill="none" stroke="#5A3A12" stroke-opacity="0.34" stroke-width="' + M + '" filter="url(#softer)"/>\n' +
+      panels + "\n" +
+      '<g fill="#7A4A18" filter="url(#softer)">' + blotches + "</g>\n" +
+      '<g filter="url(#soft)">' + rings + "</g>\n" +
+      '<g fill="#6E3F12" filter="url(#speck)">' + spots + "</g>",
+    over:
+      "<rect " + whole + ' filter="url(#rub)"/>\n' +
+      "<rect " + whole + ' filter="url(#pits)"/>\n' +
+      folds + "\n" +
+      // The torn edge itself: a thin dark line of dirt, then pale raw fibre.
+      '<path d="' + outline + '" fill="none" stroke="#4A3012" stroke-opacity="0.4" stroke-width="7" filter="url(#soft)"/>\n' +
+      '<path d="' + outline + '" fill="none" stroke="#FBF2DC" stroke-opacity="0.75" stroke-width="2.6" filter="url(#speck)"/>',
   };
 }
 
@@ -1019,29 +1060,28 @@ function build({ W, M, cols, type }) {
   const wear = age(W, H, M);
 
   const title = `The Daily Commit, No. ${issue}: the GitHub profile of MWANZIAMUTINDA as a newspaper front page`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(title)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W + 2 * BLEED} ${H + 2 * BLEED}" width="${W + 2 * BLEED}" height="${H + 2 * BLEED}" role="img" aria-label="${esc(title)}">
 <title>${esc(title)}</title>
 <defs>
 <style>/*FONTS*/text{font-family:Paper,Georgia,'Times New Roman',serif;fill:${INK}}.b{font-weight:700}.i{font-style:italic}.k{font-family:PaperBlack,'Old English Text MT',Georgia,serif}.s{fill:${SPOT}}</style>
 <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0.26  0 0 0 0 0.20  0 0 0 0 0.12  0 0 0 0.8 -0.30"/></filter>
-<filter id="stain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.005 0.008" numOctaves="3" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.41  0 0 0 0 0.20  0 0 0 0.85 -0.3"/></filter>
+<filter id="stain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.005 0.008" numOctaves="3" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.41  0 0 0 0 0.20  0 0 0 0.8 -0.3"/></filter>
 <filter id="ink" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
 <filter id="plate" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.2" intercept="-0.06"/><feFuncG type="linear" slope="1.17" intercept="-0.08"/><feFuncB type="linear" slope="1.08" intercept="-0.12"/></feComponentTransfer></filter>
 <filter id="medal" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="0.8" intercept="0.22"/><feFuncG type="linear" slope="0.8" intercept="0.2"/><feFuncB type="linear" slope="0.8" intercept="0.15"/></feComponentTransfer></filter>
 ${wear.defs}
-<linearGradient id="edge" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#6B4F26" stop-opacity="0.28"/><stop offset="0.06" stop-color="#6B4F26" stop-opacity="0"/><stop offset="0.94" stop-color="#6B4F26" stop-opacity="0"/><stop offset="1" stop-color="#6B4F26" stop-opacity="0.28"/></linearGradient>
 <pattern id="hatch" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="0.7" height="2.6" fill="${INK}"/></pattern>
 </defs>
-<g clip-path="url(#torn)">
+<g transform="translate(${BLEED} ${BLEED})">
+${wear.shadow}
+<g mask="url(#torn)">
 <rect width="${W}" height="${H}" fill="${PAPER}"/>
 <rect width="${W}" height="${H}" filter="url(#stain)"/>
 <rect width="${W}" height="${H}" filter="url(#grain)"/>
-<rect width="${W}" height="${H}" fill="url(#edge)"/>
 ${wear.under}
-<rect x="8" y="8" width="${W - 16}" height="${H - 16}" fill="none" stroke="${INK}" stroke-width="2.5"/>
-<rect x="14" y="14" width="${W - 28}" height="${H - 28}" fill="none" stroke="${INK}" stroke-width="0.8"/>
 ${out.join("\n")}
 ${wear.over}
+</g>
 </g>
 </svg>
 `;
@@ -1051,7 +1091,7 @@ ${wear.over}
 // masthead and the price numeral are display type and sized to their space.
 const EDITIONS = [
   { name: "front-page", W: 900, M: 36, cols: 3, type: { tiny: 12, small: 12, smallLead: 16, body: 14, lead: 20, head: 16, headLead: 20 } },
-  { name: "front-page-mobile", W: 400, M: 20, cols: 1, type: { tiny: 12, small: 13, smallLead: 16, body: 15, lead: 20, head: 18, headLead: 24 } },
+  { name: "front-page-mobile", W: 400, M: 24, cols: 1, type: { tiny: 12, small: 13, smallLead: 16, body: 15, lead: 20, head: 18, headLead: 24 } },
 ];
 const pages = EDITIONS.map((e) => ({ name: e.name, svg: build(e) }));
 
