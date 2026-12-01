@@ -35,7 +35,7 @@ import harfbuzz from "harfbuzzjs";
 const DATA = JSON.parse(readFileSync("data/stats.json", "utf8"));
 const INK = "#1C1B18";
 const PAPER = "#ECDFC0";
-const SPOT = "#9B2D1F"; // printer's red, used in the city only
+const SPOT = "#9B2D1F"; // printer's red, used in the city and on the red cards
 
 // ---------------------------------------------------------------- fonts
 
@@ -534,6 +534,79 @@ function medals(w) {
 
 // A photograph the width of a column, printed as a plate in a double frame
 // with its caption beneath, and kept whole.
+// The year's contributions dealt as a hand of playing cards, one card for each
+// digit: an ace for 1, a card face down for 0. Suits take turns.
+const SUITS = [
+  ["spades", "M12 1.8C6.9 7.2 3.6 10.3 3.6 13.6a4.35 4.35 0 0 0 7.1 3.36c-.3 1.9-1 3.26-2.35 4.54h7.3c-1.35-1.28-2.05-2.64-2.35-4.54a4.35 4.35 0 0 0 7.1-3.36c0-3.3-3.3-6.4-8.4-11.8Z"],
+  ["hearts", "M12 21.4C6.1 15.9 2.6 12.4 2.6 8.6a4.85 4.85 0 0 1 4.85-4.85c1.8 0 3.5.87 4.55 2.33a5.63 5.63 0 0 1 4.55-2.33A4.85 4.85 0 0 1 21.4 8.6c0 3.8-3.5 7.3-9.4 12.8Z"],
+  ["clubs", "M12 2a4.1 4.1 0 0 0-4.1 4.1c0 .93.31 1.79.83 2.48a4.1 4.1 0 1 0 2.9 7.33c-.28 2.2-1.02 3.72-2.43 5.09h5.6c-1.41-1.37-2.15-2.89-2.43-5.09a4.1 4.1 0 1 0 2.9-7.33c.52-.69.83-1.55.83-2.48A4.1 4.1 0 0 0 12 2Z"],
+  ["diamonds", "M12 1.5 19.3 12 12 22.5 4.7 12Z"],
+];
+const L = 0, C = 50, R = 100;
+const PIPS = {
+  2: [[C, 0], [C, 100, 1]],
+  3: [[C, 0], [C, 50], [C, 100, 1]],
+  4: [[L, 0], [R, 0], [L, 100, 1], [R, 100, 1]],
+  5: [[L, 0], [R, 0], [C, 50], [L, 100, 1], [R, 100, 1]],
+  6: [[L, 0], [R, 0], [L, 50], [R, 50], [L, 100, 1], [R, 100, 1]],
+  7: [[L, 0], [R, 0], [C, 25], [L, 50], [R, 50], [L, 100, 1], [R, 100, 1]],
+  8: [[L, 0], [R, 0], [C, 25], [L, 50], [R, 50], [C, 75, 1], [L, 100, 1], [R, 100, 1]],
+  9: [[L, 0], [R, 0], [L, 33.3], [R, 33.3], [C, 50], [L, 66.7, 1], [R, 66.7, 1], [L, 100, 1], [R, 100, 1]],
+};
+const CARD_WORDS = ["a card face down for nought", "ace", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+
+function playingCard(x, y, cw, digit, suitIndex) {
+  const ch = cw * 1.4;
+  const em = cw / 14;
+  const [suit, path] = SUITS[suitIndex % 4];
+  const colour = suit === "hearts" || suit === "diamonds" ? SPOT : INK;
+  const pip = (cx, cy, size, flip) =>
+    `<path d="${path}" fill="${colour}" transform="translate(${n(cx - size / 2)} ${n(cy - size / 2)}) scale(${n(size / 24 * 100) / 100})${flip ? " rotate(180 12 12)" : ""}"/>`;
+  let out = `<rect x="${n(x + 1.5)}" y="${n(y + 2)}" width="${n(cw)}" height="${n(ch)}" rx="${n(em * 0.9)}" fill="${INK}" opacity="0.22"/>`;
+  out += `<rect x="${n(x)}" y="${n(y)}" width="${n(cw)}" height="${n(ch)}" rx="${n(em * 0.9)}" fill="#F5EDD6" stroke="${INK}" stroke-width="0.8"/>`;
+  if (digit === 0) {
+    const m = em * 0.9;
+    return out + `<rect x="${n(x + m)}" y="${n(y + m)}" width="${n(cw - 2 * m)}" height="${n(ch - 2 * m)}" rx="${n(em * 0.5)}" fill="url(#cardback)" stroke="${INK}" stroke-width="0.6"/>`;
+  }
+  const rank = digit === 1 ? "A" : String(digit);
+  const index =
+    label(rank, x + em * 1.5, y + em * 2.3, { size: n(em * 2), face: "b", anchor: "middle", spot: colour === SPOT }) +
+    pip(x + em * 1.5, y + em * 3.3, em * 1.3);
+  out += index + `<g transform="rotate(180 ${n(x + cw / 2)} ${n(y + ch / 2)})">${index}</g>`;
+  if (digit === 1) return out + pip(x + cw / 2, y + ch / 2, em * 4.6);
+  const [px, py, pw, ph] = [x + cw * 0.27, y + ch * 0.17, cw * 0.46, ch * 0.66];
+  for (const [u, v, flip] of PIPS[digit]) out += pip(px + (pw * u) / 100, py + (ph * v) / 100, em * 2.3, flip);
+  return out;
+}
+
+function hand(w, value) {
+  const digits = [...String(value)].map(Number);
+  const step = 0.7;
+  const cw = Math.min(64, Math.floor((w - 24) / (1 + step * (digits.length - 1)) / 4) * 4);
+  const ch = cw * 1.4;
+  const caption = small(`*The year’s hand: ${list(digits.map((d) => CARD_WORDS[d]))}; being the ${fmt(value)} contributions of the twelve months.*`, w, { mode: "center" });
+  return [
+    {
+      h: grid(ch + 28) + total(caption),
+      draw: (x, y) => {
+        const mid = (digits.length - 1) / 2;
+        let out = `<defs><pattern id="cardback" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="${SPOT}"/><path d="M0 0H4M0 0V4" stroke="#F5EDD6" stroke-width="0.9"/></pattern></defs>`;
+        digits.forEach((d, i) => {
+          const cx = x + w / 2 + (i - mid) * cw * step;
+          const top = y + 12;
+          out += `<g transform="rotate(${n((i - mid) * 8)} ${n(cx)} ${n(top + ch * 2.4)})">${playingCard(cx - cw / 2, top, cw, d, i)}</g>`;
+        });
+        let cy = y + grid(ch + 28);
+        for (const it of caption) {
+          out += it.draw(x, cy);
+          cy += it.h;
+        }
+        return out;
+      },
+    },
+  ];
+}
+
 function photo(w, file, text) {
   const href = `data:image/jpeg;base64,${readFileSync(file).toString("base64")}`;
   const side = grid(w) - 8;
@@ -686,6 +759,9 @@ const SECTIONS = [
         ...head("THE WEATHER", w),
         ...para(`**FORECAST.**—Contributions brisk on ${DAYS[byCount[0][0]]}s, falling calm on ${DAYS[byCount.at(-1)[0]]}s.`, w, { after: 4 }),
         ...DATA.weekdays.flatMap(([d, count]) => leader(DAYS[d], fmt(count), w)),
+        ...gap(12),
+        ...para("**AT THE CARD TABLE.**", w, { mode: "center", keep: true }),
+        ...hand(w, DATA.contributions),
       ],
       (w) => [
         ...head("THE LANGUAGE EXCHANGE", w),
